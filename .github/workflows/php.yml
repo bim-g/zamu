@@ -1,0 +1,58 @@
+name: Tests
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ "8.0", "8.1", "8.2", "8.3", "8.4" ]
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: ${{ matrix.php }}
+        extensions: pdo_sqlite
+        coverage: none
+
+    - name: Validate composer.json
+      run: composer validate --strict --no-check-lock
+
+    - name: Cache Composer packages
+      uses: actions/cache@v6
+      with:
+        path: vendor
+        key: ${{ runner.os }}-php-${{ matrix.php }}-${{ hashFiles('composer.json') }}
+        restore-keys: |
+          ${{ runner.os }}-php-${{ matrix.php }}-
+
+    # PHPUnit 10+ needs PHP 8.1: on PHP 8.0 only the package itself is installed and linted.
+    - name: Drop PHPUnit on PHP 8.0
+      if: matrix.php == '8.0'
+      run: composer remove --dev phpunit/phpunit --no-update
+
+    - name: Install dependencies
+      run: composer update --prefer-dist --no-progress
+
+    - name: Lint
+      run: |
+        find src tests public -name '*.php' -print0 | xargs -0 -n1 php -l
+        php -l bin/zamu
+
+    - name: Run test suite
+      if: matrix.php != '8.0'
+      run: composer run-script test

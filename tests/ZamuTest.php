@@ -1,0 +1,113 @@
+<?php
+
+namespace Wepesi\Zamu\Tests;
+
+use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use RuntimeException;
+use Wepesi\Zamu\Database;
+use Wepesi\Zamu\Zamu;
+
+final class ZamuTest extends TestCase
+{
+    use TempDatabase;
+
+    protected function setUp(): void
+    {
+        self::resetZamu();
+        $this->createDatabase();
+    }
+
+    protected function tearDown(): void
+    {
+        self::resetZamu();
+        unset($_SERVER['HTTP_X_TRACE_ID']);
+        $this->deleteDatabase();
+    }
+
+    /** Zamu keeps its state in static properties: clear them between tests. */
+    private static function resetZamu(): void
+    {
+        $class = new ReflectionClass(Zamu::class);
+        foreach (['tracer' => null, 'database' => null, 'initialized' => false, 'config' => []] as $name => $value) {
+            $property = $class->getProperty($name);
+            if (PHP_VERSION_ID < 80100) {
+                $property->setAccessible(true);
+            }
+            $property->setValue(null, $value);
+        }
+    }
+
+    public function testRecordingBeforeInitThrows(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        Zamu::recordAction('pay');
+    }
+
+    public function testInitUsesTheTraceIdFromTheBrowserHeader(): void
+    {
+        $_SERVER['HTTP_X_TRACE_ID'] = 'from-browser-1';
+
+        Zamu::init(['dataPath' => $this->dbPath]);
+
+        self::assertTrue(Zamu::isInitialized());
+        self::assertSame('from-browser-1', Zamu::getTraceId());
+    }
+
+    public function testAnExplicitTraceIdWinsOverTheHeader(): void
+    {
+        $_SERVER['HTTP_X_TRACE_ID'] = 'from-browser-1';
+
+        Zamu::init(['dataPath' => $this->dbPath, 'traceId' => 'manual-1']);
+
+        self::assertSame('manual-1', Zamu::getTraceId());
+    }
+
+    public function testInitGeneratesATraceIdWithoutAHeader(): void
+    {
+        Zamu::init(['dataPath' => $this->dbPath]);
+
+        self::assertNotEmpty(Zamu::getTraceId());
+    }
+
+    public function testRecordsGoToTheConfiguredDatabase(): void
+    {
+        Zamu::init(['dataPath' => $this->dbPath, 'traceId' => 'abc-1', 'component' => 'Checkout', 'appId' => 'shop']);
+
+        Zamu::recordAction('pay', ['order' => 7], 12.0);
+        Zamu::recordEvent('order', 'order_created');
+        Zamu::recordQuery('SELECT 1', 1.5, 1);
+        Zamu::recordApiCall('https://api.example.test/pay', 'POST', 200, 20.0);
+
+        $trace = (new Database($this->dbPath))->getTrace('abc-1');
+
+        self::assertSame('pay', $trace['action']);
+        self::assertSame('Checkout', $trace['component']);
+        self::assertSame('shop', $trace['app_id']);
+        self::assertCount(1, $trace['events']);
+        self::assertCount(1, $trace['queries']);
+        self::assertCount(1, $trace['api_calls']);
+    }
+
+    public function testASecondInitIsIgnored(): void
+    {
+        Zamu::init(['dataPath' => $this->dbPath, 'traceId' => 'first-1']);
+        Zamu::init(['dataPath' => $this->dbPath, 'traceId' => 'second-1']);
+
+        self::assertSame('first-1', Zamu::getTraceId());
+    }
+
+    public function testInitReadsTheConfigFile(): void
+    {
+        $config = tempnam(sys_get_temp_dir(), 'zamu-config-');
+        file_put_contents($config, json_encode(['app_name' => 'Test app']));
+
+        try {
+            Zamu::init(['configPath' => $config, 'dataPath' => $this->dbPath]);
+            self::assertSame('Test app', Zamu::getConfig()['app_name']);
+        } finally {
+            unlink($config);
+        }
+    }
+}
