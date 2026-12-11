@@ -14,3 +14,7 @@ tmpclaude-*-cwd
 
 # Libraries do not commit their lock file
 /composer.lock
+
+# PHPUnit
+/.phpunit.result.cache
+/.phpunit.cache/
