@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zamu - Monitoring Dashboard</title>
+    <script>
+        (function() {
+            var t = localStorage.getItem('zamu-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" href="zamu.css">
+</head>
+
+<body class="dashboard-page">
+    <div class="container">
+        <header>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h1>Zamu Monitoring Dashboard</h1>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                    <span class="theme-icon"></span>
+                </button>
+            </div>
+            <div class="header-info">
+                <div class="metric">
+                    <span>Total Traces:</span>
+                    <span class="metric-value" id="total-traces">-</span>
+                </div>
+                <div class="metric">
+                    <span>Total Events:</span>
+                    <span class="metric-value" id="total-events">-</span>
+                </div>
+                <div class="metric">
+                    <span>Errors:</span>
+                    <span class="metric-value" id="error-count">-</span>
+                </div>
+                <div class="metric">
+                    <span>Last Updated:</span>
+                    <span class="metric-value" id="last-updated">-</span>
+                </div>
+                <div class="metric">
+                    <span>Timezone:</span>
+                    <span class="metric-value" id="display-timezone">-</span>
+                </div>
+                <div class="metric">
+                    <span>App:</span>
+                    <select id="app-filter" class="metric-value" onchange="onAppFilterChange()" style="background: var(--bg-primary); color: var(--text-primary); border: 1px solid var(--border-light); border-radius: 4px; padding: 2px 6px; font-size: 13px; cursor: pointer;">
+                        <option value="">All Apps</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <div class="nav">
+            <button class="nav-btn active" data-section="overview">Overview</button>
+            <button class="nav-btn" data-section="web-vitals">Web Vitals</button>
+            <button class="nav-btn" data-section="events">Events</button>
+            <button class="nav-btn" data-section="traces">Search Traces</button>
+            <button class="nav-btn" data-section="errors">Errors</button>
+            <button class="nav-btn" data-section="slow">Slow Requests</button>
+            <button class="nav-btn" data-section="export">Export</button>
+        </div>
+
+        <!-- Overview Section -->
+        <div id="overview" class="section active">
+            <div class="card">
+                <h2>Performance Metrics</h2>
+                <div class="stats-grid" id="metrics-grid">
+                    <div class="loading">Loading metrics...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Web Vitals Summary</h2>
+                <div class="vitals-grid" id="overview-vitals">
+                    <div class="loading">Loading web vitals...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Event Distribution</h2>
+                <div id="event-distribution">
+                    <div class="loading">Loading event distribution...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Recent Traces</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Trace ID</th>
+                                <th>Source</th>
+                                <th>Events</th>
+                                <th>Timestamp</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="recent-traces-list">
+                            <tr>
+                                <td colspan="5" class="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Web Vitals Section -->
+        <div id="web-vitals" class="section">
+            <div class="card">
+                <h2>Core Web Vitals</h2>
+                <div class="vitals-grid" id="vitals-detail-grid">
+                    <div class="loading">Loading web vitals...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Web Vitals History</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Value</th>
+                                <th>Rating</th>
+                                <th>Trace ID</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vitals-history-list">
+                            <tr>
+                                <td colspan="5" class="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Section -->
+        <div id="events" class="section">
+            <div class="card">
+                <h2>Event Timeline</h2>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Event Type</label>
+                        <select id="filter-event-type">
+                            <option value="">All Types</option>
+                            <option value="click">Click</option>
+                            <option value="form_submit">Form Submit</option>
+                            <option value="fetch">Fetch</option>
+                            <option value="fetch_error">Fetch Error</option>
+                            <option value="xhr">XHR</option>
+                            <option value="xhr_error">XHR Error</option>
+                            <option value="error">Error</option>
+                            <option value="unhandled_rejection">Unhandled Rejection</option>
+                            <option value="console_error">Console Error</option>
+                            <option value="console_warn">Console Warn</option>
+                            <option value="web_vital">Web Vital</option>
+                            <option value="lifecycle">Lifecycle</option>
+                            <option value="session_context">Session Context</option>
+                            <option value="resource">Resource</option>
+                            <option value="performance_long_task">Long Task</option>
+                            <option value="timing">Timing</option>
+                            <option value="button_click">Button Click</option>
+                            <option value="custom_event">Custom Event</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Trace ID</label>
+                        <input type="text" id="filter-events-trace-id" placeholder="Filter by trace ID...">
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" onclick="loadEvents()">Search Events</button>
+                    <button class="btn btn-secondary" onclick="clearEventFilters()">Clear</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Name</th>
+                                <th>Duration</th>
+                                <th>Status</th>
+                                <th>URL</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="events-list">
+                            <tr>
+                                <td colspan="6" class="empty-state">Select filters and click Search Events</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination" id="events-pagination"></div>
+            </div>
+        </div>
+
+        <!-- Search Traces Section -->
+        <div id="traces" class="section">
+            <div class="card">
+                <h2>Search Traces</h2>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Trace ID</label>
+                        <input type="text" id="filter-trace-id" placeholder="Search by trace ID...">
+                    </div>
+                    <div class="filter-group">
+                        <label>Source</label>
+                        <select id="filter-source">
+                            <option value="">All Sources</option>
+                            <option value="frontend">Frontend</option>
+                            <option value="backend">Backend</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" onclick="searchTraces()">Search</button>
+                    <button class="btn btn-secondary" onclick="clearFilters()">Clear</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Trace ID</th>
+                                <th>Source</th>
+                                <th>Events</th>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="traces-list">
+                            <tr>
+                                <td colspan="5" class="empty-state">Enter search criteria and click Search</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination" id="traces-pagination"></div>
+            </div>
+        </div>
+
+        <!-- Errors Section -->
+        <div id="errors" class="section">
+            <div class="card">
+                <h2>Error Events</h2>
+
+                <div class="btn-group">
+                    <button class="btn" onclick="loadErrorEvents()">Refresh</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Message</th>
+                                <th>URL</th>
+                                <th>Trace ID</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="errors-list">
+                            <tr>
+                                <td colspan="5" class="loading">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination" id="errors-pagination"></div>
+            </div>
+        </div>
+
+        <!-- Slow Requests Section -->
+        <div id="slow" class="section">
+            <div class="card">
+                <h2>Slow Requests</h2>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Threshold (ms)</label>
+                        <input type="number" id="slow-threshold" value="500" min="0">
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" onclick="loadSlowTraces()">Find Slow Requests</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Trace ID</th>
+                                <th>Source</th>
+                                <th>Duration</th>
+                                <th>Timestamp</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="slow-list">
+                            <tr>
+                                <td colspan="5" class="empty-state">Set threshold and click "Find Slow Requests"</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Export Section -->
+        <div id="export" class="section">
+            <div class="card">
+                <h2>Export Data</h2>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Format</label>
+                        <select id="export-format">
+                            <option value="json">JSON</option>
+                            <option value="csv">CSV</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Source</label>
+                        <select id="export-source">
+                            <option value="">All Sources</option>
+                            <option value="frontend">Frontend</option>
+                            <option value="backend">Backend</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn" onclick="exportData()">Download Export</button>
+                </div>
+
+                <div id="export-message"></div>
+            </div>
+
+            <div class="card">
+                <h2>Database Maintenance</h2>
+                <p style="margin-bottom: 15px; color: var(--text-label);">Clean up old traces based on retention policy
+                    (configured in config.json)</p>
+                <button class="btn" onclick="cleanupDatabase()">Run Cleanup</button>
+                <div id="cleanup-message"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Trace Detail Modal -->
+    <div id="trace-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Trace Details</h2>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <a id="trace-full-view-link" href="#" target="_blank" class="btn" style="font-size: 12px; padding: 4px 12px;">Open Full View</a>
+                    <button class="modal-close" onclick="closeTraceModal()">Close</button>
+                </div>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <p style="text-align: center; color: var(--text-tertiary);">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event Detail Modal -->
+    <div id="event-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2>Event Details</h2>
+                <button class="modal-close" onclick="closeEventModal()">Close</button>
+            </div>
+            <div class="modal-body" id="event-modal-body">
+                <p style="text-align: center; color: var(--text-tertiary);">Loading...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/backend/index.php';
+        let currentSection = 'overview';
+        let currentAppFilter = '';
+
+        // ========================
+        // App Filter
+        // ========================
+        function appendAppFilter(url) {
+            if (!currentAppFilter) return url;
+            const sep = url.includes('?') ? '&' : '?';
+            return url + sep + 'app_id=' + encodeURIComponent(currentAppFilter);
+        }
+
+        async function loadAppList() {
+            try {
+                const response = await fetch(`${API_BASE}/apps`);
+                const data = await response.json();
+                const select = document.getElementById('app-filter');
+                (data.apps || []).forEach(appId => {
+                    const opt = document.createElement('option');
+                    opt.value = appId;
+                    opt.textContent = appId;
+                    select.appendChild(opt);
+                });
+            } catch (e) {
+                console.warn('Failed to load app list:', e);
+            }
+        }
+
+        function onAppFilterChange() {
+            currentAppFilter = document.getElementById('app-filter').value;
+            loadMetrics();
+            loadRecentTraces();
+            loadOverviewVitals();
+            loadEventDistribution();
+            loadErrorEvents();
+            if (currentSection === 'traces') searchTraces();
+            else if (currentSection === 'slow') loadSlowTraces();
+            else if (currentSection === 'web-vitals') loadVitalsDetail();
+            else if (currentSection === 'events') loadEvents();
+        }
+
+        // ========================
+        // Utility
+        // ========================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(str);
+            return div.innerHTML;
+        }
+
+        function getEventCategory(type) {
+            if (['error', 'fetch_error', 'xhr_error', 'unhandled_rejection', 'console_error'].includes(type)) return 'error';
+            if (['fetch', 'xhr', 'resource'].includes(type)) return 'network';
+            if (['web_vital', 'performance_long_task', 'timing'].includes(type)) return 'performance';
+            if (['click', 'form_submit', 'button_click'].includes(type)) return 'interaction';
+            if (['lifecycle', 'session_context'].includes(type)) return 'lifecycle';
+            if (['console_warn'].includes(type)) return 'warning';
+            return 'custom';
+        }
+
+        function getEventBadgeClass(type) {
+            const category = getEventCategory(type);
+            return 'badge-type badge-type-' + category;
+        }
+
+        function formatDuration(ms) {
+            if (ms === null || ms === undefined) return '-';
+            return ms >= 1000 ? (ms / 1000).toFixed(2) + 's' : Math.round(ms) + 'ms';
+        }
+
+        function formatVitalValue(metric, value) {
+            if (value === null || value === undefined) return '--';
+            if (metric === 'cls') return value.toFixed(3);
+            return value >= 1000 ? (value / 1000).toFixed(2) + 's' : Math.round(value) + 'ms';
+        }
+
+        function getVitalRatingColors(rating) {
+            const colors = { 'good': '#10b981', 'needs-improvement': '#f59e0b', 'poor': '#dc2626' };
+            return colors[rating] || '#64748b';
+        }
+
+        function getVitalFullName(metric) {
+            const names = {
+                fcp: 'First Contentful Paint',
+                lcp: 'Largest Contentful Paint',
+                ttfb: 'Time to First Byte',
+                cls: 'Cumulative Layout Shift',
+                inp: 'Interaction to Next Paint'
+            };
+            return names[metric] || metric;
+        }
+
+        function getVitalThresholds(metric) {
+            const thresholds = {
+                fcp: 'Good: <1.8s | Poor: >3s',
+                lcp: 'Good: <2.5s | Poor: >4s',
+                ttfb: 'Good: <800ms | Poor: >1.8s',
+                cls: 'Good: <0.1 | Poor: >0.25',
+                inp: 'Good: <200ms | Poor: >500ms'
+            };
+            return thresholds[metric] || '';
+        }
+
+        function getDistBarColor(type) {
+            const category = getEventCategory(type);
+            const colors = {
+                error: '#dc2626', network: '#0d6efd', performance: '#6f42c1',
+                interaction: '#198754', lifecycle: '#fd7e14', warning: '#ffc107', custom: '#6c757d'
+            };
+            return colors[category] || '#6c757d';
+        }
+
+        // ========================
+        // Initialize
+        // ========================
+        function init() {
+            setupNavigation();
+            loadAppList();
+            loadMetrics();
+            loadRecentTraces();
+            loadOverviewVitals();
+            loadEventDistribution();
+            loadErrorEvents();
+            setupAutoRefresh();
+
+            const hashParams = new URLSearchParams(window.location.hash.substring(1));
+            const traceId = hashParams.get('trace');
+            if (traceId) {
+                setTimeout(() => viewTraceDetails(traceId), 500);
+            }
+        }
+
+        function setupNavigation() {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+
+                    btn.classList.add('active');
+                    currentSection = btn.dataset.section;
+                    document.getElementById(currentSection).classList.add('active');
+
+                    if (currentSection === 'traces') searchTraces();
+                    else if (currentSection === 'slow') loadSlowTraces();
+                    else if (currentSection === 'web-vitals') loadVitalsDetail();
+                    else if (currentSection === 'events') loadEvents();
+                    else if (currentSection === 'errors') loadErrorEvents();
+                });
+            });
+        }
+
+        function setupAutoRefresh() {
+            setInterval(() => {
+                if (currentSection === 'overview') {
+                    loadMetrics();
+                    loadRecentTraces();
+                    loadOverviewVitals();
+                    loadEventDistribution();
+                }
+            }, 30000);
+        }
+
+        // ========================
+        // Overview
+        // ========================
+        async function loadMetrics() {
+            try {
+                const response = await fetch(appendAppFilter(`${API_BASE}/metrics`));
+                const data = await response.json();
+
+                document.getElementById('total-traces').textContent = data.total_traces;
+                document.getElementById('total-events').textContent = data.events?.total_events || 0;
+                document.getElementById('error-count').textContent = data.events?.total_errors || data.error_count;
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                document.getElementById('last-updated').textContent = new Date().toLocaleTimeString();
+                document.getElementById('display-timezone').textContent = tz;
+
+                const grid = document.getElementById('metrics-grid');
+                grid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-value">${data.total_traces}</div>
+                        <div class="stat-label">Total Traces</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.events?.total_events || 0}</div>
+                        <div class="stat-label">Total Events</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.events?.total_errors || data.error_count}</div>
+                        <div class="stat-label">Errors</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.events?.total_network || 0}</div>
+                        <div class="stat-label">Network Requests</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.events?.total_vitals || 0}</div>
+                        <div class="stat-label">Web Vitals</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${data.total_queries}</div>
+                        <div class="stat-label">DB Queries</div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error('Error loading metrics:', error);
+            }
+        }
+
+        async function loadOverviewVitals() {
+            try {
+                const response = await fetch(appendAppFilter(`${API_BASE}/events/web-vitals`));
+                const data = await response.json();
+                const vitals = data.vitals || {};
+
+                const container = document.getElementById('overview-vitals');
+                const metrics = ['fcp', 'lcp', 'ttfb', 'cls', 'inp'];
+
+                if (Object.keys(vitals).length === 0) {
+                    container.innerHTML = '<div class="empty-state" style="padding: 20px;">No web vitals data captured yet. Visit the demo page to generate data.</div>';
+                    return;
+                }
+
+                container.innerHTML = metrics.map(m => {
+                    const v = vitals[m];
+                    const rating = v?.rating || 'unknown';
+                    const value = v ? formatVitalValue(m, v.value) : '--';
+                    const color = getVitalRatingColors(rating);
+
+                    return `
+                        <div class="vital-card vital-${rating}">
+                            <div class="vital-name">${m.toUpperCase()}</div>
+                            <div class="vital-full-name">${getVitalFullName(m)}</div>
+                            <div class="vital-value">${value}</div>
+                            <div class="vital-rating" style="background: ${color}22; color: ${color};">${rating.replace(/-/g, ' ')}</div>
+                            <div class="vital-thresholds">${getVitalThresholds(m)}</div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading vitals:', error);
+            }
+        }
+
+        async function loadEventDistribution() {
+            try {
+                const response = await fetch(appendAppFilter(`${API_BASE}/events/summary`));
+                const data = await response.json();
+                const summary = data.summary || {};
+
+                const container = document.getElementById('event-distribution');
+
+                if (Object.keys(summary).length === 0) {
+                    container.innerHTML = '<div class="empty-state" style="padding: 20px;">No events captured yet.</div>';
+                    return;
+                }
+
+                const maxCount = Math.max(...Object.values(summary));
+
+                container.innerHTML = '<div class="dist-bar">' + Object.entries(summary).map(([type, count]) => {
+                    const pct = (count / maxCount * 100).toFixed(1);
+                    const color = getDistBarColor(type);
+                    return `
+                        <div class="dist-row">
+                            <div class="dist-label">${type}</div>
+                            <div class="dist-bar-track">
+                                <div class="dist-bar-fill" style="width: ${pct}%; background: ${color};"></div>
+                            </div>
+                            <div class="dist-count">${count}</div>
+                        </div>
+                    `;
+                }).join('') + '</div>';
+            } catch (error) {
+                console.error('Error loading distribution:', error);
+            }
+        }
+
+        async function loadRecentTraces() {
+            try {
+                const response = await fetch(appendAppFilter(`${API_BASE}/traces?limit=10&offset=0`));
+                const data = await response.json();
+
+                const tbody = document.getElementById('recent-traces-list');
+                if (!data.traces || data.traces.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No traces found</td></tr>';
+                    return;
+                }
+
+                // For each trace, get event count
+                const traceRows = await Promise.all(data.traces.map(async (trace) => {
+                    let eventCount = '-';
+                    try {
+                        const evResp = await fetch(`${API_BASE}/events/summary?trace_id=${trace.trace_id}`);
+                        const evData = await evResp.json();
+                        const total = Object.values(evData.summary || {}).reduce((a, b) => a + b, 0);
+                        eventCount = total;
+                    } catch (e) { /* ignore */ }
+
+                    return `
+                        <tr onclick="viewTraceDetails('${escapeHtml(trace.trace_id)}')" title="Click to view details" style="cursor: pointer;">
+                            <td><span class="trace-id">${escapeHtml(trace.trace_id)}</span></td>
+                            <td>${escapeHtml(trace.source)}</td>
+                            <td>${eventCount}</td>
+                            <td>${new Date(trace.timestamp).toLocaleString()}</td>
+                            <td><a href="/public/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
+                        </tr>
+                    `;
+                }));
+
+                tbody.innerHTML = traceRows.join('');
+            } catch (error) {
+                console.error('Error loading recent traces:', error);
+            }
+        }
+
+        // ========================
+        // Web Vitals Tab
+        // ========================
+        async function loadVitalsDetail() {
+            try {
+                // Load current vitals
+                const response = await fetch(appendAppFilter(`${API_BASE}/events/web-vitals`));
+                const data = await response.json();
+                const vitals = data.vitals || {};
+
+                const grid = document.getElementById('vitals-detail-grid');
+                const metrics = ['fcp', 'lcp', 'ttfb', 'cls', 'inp'];
+
+                if (Object.keys(vitals).length === 0) {
+                    grid.innerHTML = '<div class="empty-state" style="padding: 20px;">No web vitals data captured yet.</div>';
+                } else {
+                    grid.innerHTML = metrics.map(m => {
+                        const v = vitals[m];
+                        const rating = v?.rating || 'unknown';
+                        const value = v ? formatVitalValue(m, v.value) : '--';
+                        const color = getVitalRatingColors(rating);
+
+                        return `
+                            <div class="vital-card vital-${rating}">
+                                <div class="vital-name">${m.toUpperCase()}</div>
+                                <div class="vital-full-name">${getVitalFullName(m)}</div>
+                                <div class="vital-value">${value}</div>
+                                <div class="vital-rating" style="background: ${color}22; color: ${color};">${rating.replace(/-/g, ' ')}</div>
+                                <div class="vital-thresholds">${getVitalThresholds(m)}</div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                // Load vitals history
+                const histResp = await fetch(appendAppFilter(`${API_BASE}/events?type=web_vital&limit=50`));
+                const histData = await histResp.json();
+                const tbody = document.getElementById('vitals-history-list');
+
+                if (!histData.events || histData.events.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No web vital events recorded yet</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = histData.events.map(event => {
+                    const meta = event.metadata || {};
+                    const rating = meta.rating || 'unknown';
+                    const color = getVitalRatingColors(rating);
+                    const value = meta.metric === 'cls'
+                        ? (meta.value || 0).toFixed(3)
+                        : formatDuration(meta.value || event.duration_ms);
+
+                    return `
+                        <tr onclick="viewTraceDetails('${escapeHtml(event.trace_id)}')" style="cursor: pointer;">
+                            <td><strong>${escapeHtml(event.event_name || meta.metric || '-')}</strong></td>
+                            <td style="font-family: monospace;">${value}</td>
+                            <td><span style="background: ${color}22; color: ${color}; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600;">${rating.replace(/-/g, ' ')}</span></td>
+                            <td><span class="trace-id">${escapeHtml(event.trace_id)}</span></td>
+                            <td>${new Date(event.timestamp).toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error loading vitals detail:', error);
+            }
+        }
+
+        // ========================
+        // Events Tab
+        // ========================
+        let eventsPage = 0;
+
+        async function loadEvents(page = 0) {
+            eventsPage = page;
+            const type = document.getElementById('filter-event-type').value;
+            const traceId = document.getElementById('filter-events-trace-id').value.trim();
+
+            try {
+                let url = `${API_BASE}/events?limit=50&offset=${page * 50}`;
+                if (type) url += `&type=${type}`;
+                if (traceId) url += `&trace_id=${traceId}`;
+                url = appendAppFilter(url);
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                const tbody = document.getElementById('events-list');
+                if (!data.events || data.events.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No events found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.events.map((event, idx) => {
+                    const meta = event.metadata || {};
+                    const statusDisplay = event.status || meta.status || '-';
+
+                    return `
+                        <tr onclick="showEventDetail(${idx})" data-event-idx="${idx}">
+                            <td><span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span></td>
+                            <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                ${escapeHtml(event.event_name || '-')}
+                            </td>
+                            <td>${formatDuration(event.duration_ms)}</td>
+                            <td>${statusDisplay}</td>
+                            <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: monospace; font-size: 11px;">
+                                ${escapeHtml(event.url || meta.url || '-')}
+                            </td>
+                            <td>${new Date(event.timestamp).toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                // Store events for detail view
+                window._currentEvents = data.events;
+
+                // Pagination
+                const pag = document.getElementById('events-pagination');
+                if (data.events.length === 50) {
+                    pag.innerHTML = `
+                        ${page > 0 ? `<button onclick="loadEvents(${page - 1})">Previous</button>` : ''}
+                        <button class="active">Page ${page + 1}</button>
+                        <button onclick="loadEvents(${page + 1})">Next</button>
+                    `;
+                } else if (page > 0) {
+                    pag.innerHTML = `<button onclick="loadEvents(${page - 1})">Previous</button><button class="active">Page ${page + 1}</button>`;
+                } else {
+                    pag.innerHTML = '';
+                }
+            } catch (error) {
+                console.error('Error loading events:', error);
+            }
+        }
+
+        function showEventDetail(idx) {
+            const event = window._currentEvents?.[idx];
+            if (!event) return;
+
+            const modal = document.getElementById('event-modal');
+            const body = document.getElementById('event-modal-body');
+
+            const meta = event.metadata || {};
+
+            let html = `
+                <div class="detail-section">
+                    <h3>Event Info</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Type</div>
+                            <div class="detail-value"><span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span></div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Name</div>
+                            <div class="detail-value">${escapeHtml(event.event_name || '-')}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Duration</div>
+                            <div class="detail-value">${formatDuration(event.duration_ms)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Timestamp</div>
+                            <div class="detail-value">${new Date(event.timestamp).toLocaleString()}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Trace ID</div>
+                            <div class="detail-value" style="font-family: monospace; font-size: 12px;">${escapeHtml(event.trace_id)}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (event.url) {
+                html += `
+                    <div class="detail-section">
+                        <h3>URL</h3>
+                        <div class="code-block">${escapeHtml(event.url)}</div>
+                    </div>
+                `;
+            }
+
+            if (event.error_message) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Error</h3>
+                        <div class="error-box">
+                            <div style="color: var(--error-text); font-weight: 600;">${escapeHtml(event.error_message)}</div>
+                            ${event.error_stack ? `<pre class="code-block" style="margin-top: 10px; border: none;">${escapeHtml(event.error_stack)}</pre>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (Object.keys(meta).length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Metadata</h3>
+                        <pre class="code-block">${escapeHtml(JSON.stringify(meta, null, 2))}</pre>
+                    </div>
+                `;
+            }
+
+            if (event.user_agent) {
+                html += `
+                    <div class="detail-section">
+                        <h3>User Agent</h3>
+                        <div class="code-block" style="font-size: 11px;">${escapeHtml(event.user_agent)}</div>
+                    </div>
+                `;
+            }
+
+            body.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        function closeEventModal() {
+            document.getElementById('event-modal').classList.remove('active');
+        }
+
+        function clearEventFilters() {
+            document.getElementById('filter-event-type').value = '';
+            document.getElementById('filter-events-trace-id').value = '';
+            document.getElementById('events-list').innerHTML =
+                '<tr><td colspan="6" class="empty-state">Select filters and click Search Events</td></tr>';
+            document.getElementById('events-pagination').innerHTML = '';
+        }
+
+        // ========================
+        // Search Traces
+        // ========================
+        async function searchTraces() {
+            const traceId = document.getElementById('filter-trace-id').value;
+            const source = document.getElementById('filter-source').value;
+
+            if (traceId.trim()) {
+                try {
+                    const response = await fetch(`${API_BASE}/traces/${traceId}`);
+                    if (response.ok) {
+                        const trace = await response.json();
+                        viewTraceDetails(trace.trace_id);
+                    } else {
+                        document.getElementById('traces-list').innerHTML =
+                            '<tr><td colspan="5" class="error-message">Trace not found</td></tr>';
+                    }
+                } catch (error) {
+                    console.error('Error fetching trace:', error);
+                }
+                return;
+            }
+
+            try {
+                let url = `${API_BASE}/traces?limit=20&offset=0`;
+                if (source) url += `&source=${source}`;
+                url = appendAppFilter(url);
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                const tbody = document.getElementById('traces-list');
+                if (!data.traces || data.traces.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No traces found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.traces.map(trace => `
+                    <tr onclick="viewTraceDetails('${escapeHtml(trace.trace_id)}')" title="Click to view details">
+                        <td><span class="trace-id">${escapeHtml(trace.trace_id)}</span></td>
+                        <td>${escapeHtml(trace.source)}</td>
+                        <td>-</td>
+                        <td>${new Date(trace.timestamp).toLocaleString()}</td>
+                        <td><a href="/public/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error searching traces:', error);
+            }
+        }
+
+        function clearFilters() {
+            document.getElementById('filter-trace-id').value = '';
+            document.getElementById('filter-source').value = '';
+            document.getElementById('traces-list').innerHTML =
+                '<tr><td colspan="5" class="empty-state">Enter search criteria and click Search</td></tr>';
+        }
+
+        // ========================
+        // Errors Tab
+        // ========================
+        async function loadErrorEvents() {
+            try {
+                const response = await fetch(appendAppFilter(`${API_BASE}/events/errors?limit=50`));
+                const data = await response.json();
+
+                const tbody = document.getElementById('errors-list');
+                if (!data.errors || data.errors.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No error events found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.errors.map((err, idx) => {
+                    const meta = err.metadata || {};
+                    const message = err.error_message || meta.message || err.event_name || '-';
+
+                    return `
+                        <tr onclick="showErrorEventDetail(${idx})" style="cursor: pointer;">
+                            <td><span class="${getEventBadgeClass(err.event_type)}">${escapeHtml(err.event_type)}</span></td>
+                            <td style="color: var(--error-text); max-width: 350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(message)}</td>
+                            <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-family: monospace;">${escapeHtml(err.url || '-')}</td>
+                            <td><span class="trace-id">${escapeHtml(err.trace_id)}</span></td>
+                            <td>${new Date(err.timestamp).toLocaleString()}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                window._currentErrors = data.errors;
+            } catch (error) {
+                console.error('Error loading error events:', error);
+            }
+        }
+
+        function showErrorEventDetail(idx) {
+            const err = window._currentErrors?.[idx];
+            if (!err) return;
+
+            const modal = document.getElementById('event-modal');
+            const body = document.getElementById('event-modal-body');
+            const meta = err.metadata || {};
+            const message = err.error_message || meta.message || err.event_name || '-';
+
+            let html = `
+                <div class="detail-section">
+                    <h3>Error Info</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item" style="border-left-color: #dc2626;">
+                            <div class="detail-label">Type</div>
+                            <div class="detail-value"><span class="${getEventBadgeClass(err.event_type)}">${escapeHtml(err.event_type)}</span></div>
+                        </div>
+                        <div class="detail-item" style="border-left-color: #dc2626;">
+                            <div class="detail-label">Timestamp</div>
+                            <div class="detail-value">${new Date(err.timestamp).toLocaleString()}</div>
+                        </div>
+                        <div class="detail-item" style="border-left-color: #dc2626;">
+                            <div class="detail-label">Trace ID</div>
+                            <div class="detail-value" style="font-family: monospace; font-size: 12px;">${escapeHtml(err.trace_id)}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="detail-section">
+                    <h3>Error Message</h3>
+                    <div class="error-box">
+                        <div style="color: var(--error-text); font-weight: 600;">${escapeHtml(message)}</div>
+                    </div>
+                </div>
+            `;
+
+            if (err.error_stack) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Stack Trace</h3>
+                        <pre class="code-block">${escapeHtml(err.error_stack)}</pre>
+                    </div>
+                `;
+            }
+
+            if (err.url) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Source URL</h3>
+                        <div class="code-block" style="font-size: 11px;">${escapeHtml(err.url)}</div>
+                    </div>
+                `;
+            }
+
+            if (Object.keys(meta).length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Metadata</h3>
+                        <pre class="code-block">${escapeHtml(JSON.stringify(meta, null, 2))}</pre>
+                    </div>
+                `;
+            }
+
+            body.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        // ========================
+        // Slow Traces
+        // ========================
+        async function loadSlowTraces() {
+            const threshold = document.getElementById('slow-threshold').value;
+            try {
+                const response = await fetch(appendAppFilter(`${API_BASE}/traces/slow?threshold=${threshold}ms&limit=20&offset=0`));
+                const data = await response.json();
+
+                const tbody = document.getElementById('slow-list');
+                if (!data.slow_traces || data.slow_traces.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No slow traces found</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = data.slow_traces.map(trace => `
+                    <tr onclick="viewTraceDetails('${escapeHtml(trace.trace_id)}')" title="Click to view details" style="cursor: pointer;">
+                        <td><span class="trace-id">${escapeHtml(trace.trace_id)}</span></td>
+                        <td>${escapeHtml(trace.source)}</td>
+                        <td><span class="badge badge-slow">${formatDuration(trace.duration_ms)}</span></td>
+                        <td>${new Date(trace.timestamp).toLocaleString()}</td>
+                        <td><a href="/public/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
+                    </tr>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading slow traces:', error);
+            }
+        }
+
+        // ========================
+        // Trace Detail Modal
+        // ========================
+        async function viewTraceDetails(traceId) {
+            const modal = document.getElementById('trace-modal');
+            const modalBody = document.getElementById('modal-body');
+
+            modal.classList.add('active');
+            document.getElementById('trace-full-view-link').href = '/public/trace-detail.html?id=' + encodeURIComponent(traceId);
+            modalBody.innerHTML = '<p style="text-align: center; color: var(--text-tertiary);">Loading trace details...</p>';
+
+            try {
+                // Fetch trace and its events in parallel
+                const [traceResp, eventsResp] = await Promise.all([
+                    fetch(`${API_BASE}/traces/${traceId}`),
+                    fetch(`${API_BASE}/events?trace_id=${traceId}&limit=500`)
+                ]);
+
+                const trace = await traceResp.json();
+                const eventsData = await eventsResp.json();
+                const allEvents = eventsData.events || [];
+
+                displayEnhancedTraceModal(trace, allEvents);
+            } catch (error) {
+                console.error('Error fetching trace details:', error);
+                modalBody.innerHTML = `
+                    <div style="text-align: center; color: var(--error); padding: 20px;">
+                        <p>Error loading trace details</p>
+                        <p style="font-size: 12px; margin-top: 10px;">${escapeHtml(error.message)}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function displayEnhancedTraceModal(trace, allEvents) {
+            const modalBody = document.getElementById('modal-body');
+
+            // Categorize events
+            const sessionEvents = allEvents.filter(e => e.event_type === 'session_context');
+            const vitalEvents = allEvents.filter(e => e.event_type === 'web_vital');
+            const networkEvents = allEvents.filter(e => ['fetch', 'fetch_error', 'xhr', 'xhr_error'].includes(e.event_type));
+            const errorEvents = allEvents.filter(e => ['error', 'fetch_error', 'xhr_error', 'unhandled_rejection', 'console_error'].includes(e.event_type));
+            const interactionEvents = allEvents.filter(e => ['click', 'form_submit', 'button_click', 'custom_event'].includes(e.event_type));
+            const lifecycleEvents = allEvents.filter(e => ['lifecycle', 'session_context'].includes(e.event_type));
+            const perfEvents = allEvents.filter(e => ['performance_long_task', 'resource', 'timing'].includes(e.event_type));
+            const consoleEvents = allEvents.filter(e => ['console_error', 'console_warn'].includes(e.event_type));
+            const hasQueries = trace.queries && trace.queries.length > 0;
+            const hasApiCalls = trace.api_calls && trace.api_calls.length > 0;
+
+            let html = '';
+
+            // Overview
+            html += `
+                <div class="detail-section">
+                    <h3>Overview</h3>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <div class="detail-label">Trace ID</div>
+                            <div class="detail-value" style="font-family: monospace; font-size: 12px;">${escapeHtml(trace.trace_id)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Source</div>
+                            <div class="detail-value">${escapeHtml(trace.source)}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Total Events</div>
+                            <div class="detail-value">${allEvents.length}</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-label">Created</div>
+                            <div class="detail-value">${new Date(trace.timestamp).toLocaleString()}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Session Context
+            if (sessionEvents.length > 0) {
+                const ctx = sessionEvents[0].metadata || {};
+                html += `
+                    <div class="detail-section">
+                        <h3>Session Context</h3>
+                        <div class="session-grid-modal">
+                `;
+
+                const sessionItems = [];
+                if (ctx.screenWidth) sessionItems.push(['Screen', `${ctx.screenWidth}x${ctx.screenHeight} @${ctx.devicePixelRatio || 1}x`]);
+                if (ctx.viewportWidth) sessionItems.push(['Viewport', `${ctx.viewportWidth}x${ctx.viewportHeight}`]);
+                if (ctx.language) sessionItems.push(['Language', ctx.language]);
+                if (ctx.platform) sessionItems.push(['Platform', ctx.platform]);
+                if (ctx.connectionType) sessionItems.push(['Connection', `${ctx.connectionType}${ctx.connectionDownlink ? ' (' + ctx.connectionDownlink + ' Mbps)' : ''}`]);
+                if (ctx.online !== undefined) sessionItems.push(['Online', ctx.online ? 'Yes' : 'No']);
+                if (ctx.colorDepth) sessionItems.push(['Color Depth', ctx.colorDepth + '-bit']);
+                if (ctx.usedJSHeapSize) sessionItems.push(['JS Heap Used', (ctx.usedJSHeapSize / (1024 * 1024)).toFixed(1) + ' MB']);
+
+                html += sessionItems.map(([label, value]) => `
+                    <div class="session-item-modal">
+                        <span class="label">${label}</span>
+                        <span class="value">${value}</span>
+                    </div>
+                `).join('');
+
+                html += '</div></div>';
+            }
+
+            // Web Vitals
+            if (vitalEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Web Vitals</h3>
+                        <div class="vitals-grid">
+                `;
+
+                vitalEvents.forEach(event => {
+                    const meta = event.metadata || {};
+                    const metric = meta.metric || event.event_name;
+                    const value = formatVitalValue(metric, meta.value || event.duration_ms);
+                    const rating = meta.rating || 'unknown';
+                    const color = getVitalRatingColors(rating);
+
+                    html += `
+                        <div class="vital-card vital-${rating}" style="padding: 12px;">
+                            <div class="vital-name" style="font-size: 16px;">${(metric || '').toUpperCase()}</div>
+                            <div class="vital-value" style="font-size: 24px;">${value}</div>
+                            <div class="vital-rating" style="background: ${color}22; color: ${color};">${rating.replace(/-/g, ' ')}</div>
+                        </div>
+                    `;
+                });
+
+                html += '</div></div>';
+            }
+
+            // Network Requests
+            if (networkEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Network Requests <span style="font-size: 12px; color: var(--text-tertiary);">(${networkEvents.length})</span></h3>
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Method</th>
+                                        <th>URL</th>
+                                        <th>Status</th>
+                                        <th>Duration</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+
+                networkEvents.forEach(event => {
+                    const meta = event.metadata || {};
+                    const method = meta.method || 'GET';
+                    const url = meta.url || event.url || event.event_name || '-';
+                    const status = meta.status || event.status || '-';
+                    const isError = event.event_type.includes('error') || (status >= 400);
+                    const statusColor = isError ? '#dc2626' : (status >= 200 && status < 300 ? '#10b981' : '#f59e0b');
+                    const shortUrl = url.length > 60 ? '...' + url.slice(-57) : url;
+
+                    html += `
+                        <tr style="${isError ? 'background: var(--error-row-bg);' : ''}">
+                            <td><span style="background: #0d6efd; color: white; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-weight: 700;">${escapeHtml(method)}</span></td>
+                            <td style="font-family: monospace; font-size: 11px; max-width: 400px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(url)}">${escapeHtml(shortUrl)}</td>
+                            <td><span style="color: ${statusColor}; font-weight: 600;">${status}</span></td>
+                            <td>${formatDuration(event.duration_ms)}</td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table></div></div>';
+            }
+
+            // Errors
+            if (errorEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Errors <span style="font-size: 12px; color: var(--error);">(${errorEvents.length})</span></h3>
+                        <div class="event-list">
+                `;
+
+                errorEvents.forEach(event => {
+                    const meta = event.metadata || {};
+                    const message = event.error_message || meta.message || event.event_name || 'Unknown error';
+
+                    html += `
+                        <div class="event-item" style="border-left-color: #dc2626;">
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div>
+                                    <span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                                    <span style="margin-left: 8px; color: var(--error-text);">${escapeHtml(message)}</span>
+                                </div>
+                                <span style="font-size: 11px; color: var(--text-tertiary);">${formatDuration(event.duration_ms)}</span>
+                            </div>
+                            ${event.error_stack ? `<pre class="code-block" style="margin-top: 8px; font-size: 10px; max-height: 100px; overflow-y: auto;">${escapeHtml(event.error_stack)}</pre>` : ''}
+                        </div>
+                    `;
+                });
+
+                html += '</div></div>';
+            }
+
+            // Interactions
+            if (interactionEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Interactions <span style="font-size: 12px; color: var(--text-tertiary);">(${interactionEvents.length})</span></h3>
+                        <div class="event-list">
+                `;
+
+                interactionEvents.forEach(event => {
+                    const meta = event.metadata || {};
+                    html += `
+                        <div class="event-item" style="border-left-color: #198754;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                                    <strong style="margin-left: 8px;">${escapeHtml(event.event_name || '-')}</strong>
+                                    ${meta.element ? `<span style="margin-left: 8px; color: var(--text-tertiary); font-size: 11px;">${escapeHtml(meta.element)}</span>` : ''}
+                                </div>
+                                <span style="font-size: 11px; color: var(--text-tertiary);">${new Date(event.timestamp).toLocaleTimeString()}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div></div>';
+            }
+
+            // Lifecycle
+            if (lifecycleEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Lifecycle Events <span style="font-size: 12px; color: var(--text-tertiary);">(${lifecycleEvents.length})</span></h3>
+                        <div class="event-list">
+                `;
+
+                lifecycleEvents.filter(e => e.event_type === 'lifecycle').forEach(event => {
+                    const meta = event.metadata || {};
+                    html += `
+                        <div class="event-item" style="border-left-color: #fd7e14;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <div>
+                                    <span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                                    <strong style="margin-left: 8px;">${escapeHtml(event.event_name || '-')}</strong>
+                                </div>
+                                <span style="font-size: 11px; color: var(--text-tertiary);">${formatDuration(event.duration_ms)}</span>
+                            </div>
+                            ${meta.navigationType ? `<div style="margin-top: 4px; font-size: 11px; color: var(--text-secondary);">Navigation: ${meta.navigationType} | DOM Complete: ${formatDuration(meta.domComplete)} | Load: ${formatDuration(meta.loadEvent)}</div>` : ''}
+                        </div>
+                    `;
+                });
+
+                html += '</div></div>';
+            }
+
+            // Performance (long tasks, resources)
+            if (perfEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Performance <span style="font-size: 12px; color: var(--text-tertiary);">(${perfEvents.length})</span></h3>
+                        <div class="event-list">
+                `;
+
+                perfEvents.slice(0, 20).forEach(event => {
+                    html += `
+                        <div class="event-item" style="border-left-color: #6f42c1;">
+                            <div style="display: flex; justify-content: space-between;">
+                                <div>
+                                    <span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                                    <span style="margin-left: 8px;">${escapeHtml(event.event_name || '-')}</span>
+                                </div>
+                                <span style="font-size: 11px; color: var(--text-tertiary);">${formatDuration(event.duration_ms)}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if (perfEvents.length > 20) {
+                    html += `<div style="text-align: center; color: var(--text-tertiary); padding: 8px; font-size: 12px;">...and ${perfEvents.length - 20} more</div>`;
+                }
+
+                html += '</div></div>';
+            }
+
+            // Console Events
+            if (consoleEvents.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Console Output <span style="font-size: 12px; color: var(--text-tertiary);">(${consoleEvents.length})</span></h3>
+                        <div class="event-list">
+                `;
+
+                consoleEvents.forEach(event => {
+                    const meta = event.metadata || {};
+                    const isWarn = event.event_type === 'console_warn';
+                    html += `
+                        <div class="event-item" style="border-left-color: ${isWarn ? '#ffc107' : '#dc2626'};">
+                            <span class="${getEventBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                            <span style="margin-left: 8px; font-family: monospace; font-size: 12px;">${escapeHtml(meta.message || event.event_name || '-')}</span>
+                        </div>
+                    `;
+                });
+
+                html += '</div></div>';
+            }
+
+            // Database Queries (existing)
+            if (hasQueries) {
+                html += `
+                    <div class="detail-section">
+                        <h3>Database Queries <span style="font-size: 12px; color: var(--text-tertiary);">(${trace.queries.length})</span></h3>
+                `;
+                trace.queries.forEach((query, index) => {
+                    html += `
+                        <div class="query-item">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                                <strong>Query ${index + 1}</strong>
+                                <span style="font-size: 12px; color: var(--text-secondary);">
+                                    ${query.duration_ms ? `${query.duration_ms.toFixed(2)} ms` : ''}
+                                    ${query.rows_affected ? ` | ${query.rows_affected} rows` : ''}
+                                </span>
+                            </div>
+                            <pre class="code-block" style="margin: 0;">${escapeHtml(query.query)}</pre>
+                            ${query.error_message ? `<div style="color: var(--error-text); font-size: 12px; margin-top: 8px;">Error: ${escapeHtml(query.error_message)}</div>` : ''}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            // API Calls (existing)
+            if (hasApiCalls) {
+                html += `
+                    <div class="detail-section">
+                        <h3>API Calls <span style="font-size: 12px; color: var(--text-tertiary);">(${trace.api_calls.length})</span></h3>
+                `;
+                trace.api_calls.forEach(call => {
+                    const statusColor = call.status_code >= 200 && call.status_code < 300 ? '#10b981' : '#dc2626';
+                    html += `
+                        <div class="api-item">
+                            <div style="display: flex; justify-content: space-between; align-items: start;">
+                                <div>
+                                    <strong style="color: var(--accent-link);">${escapeHtml(call.method)}</strong> ${escapeHtml(call.endpoint)}
+                                    <div style="margin-top: 6px; font-size: 12px; color: var(--text-secondary);">
+                                        Status: <span style="color: ${statusColor}; font-weight: 600;">${call.status_code}</span>
+                                        ${call.response_size ? ` | Size: ${(call.response_size / 1024).toFixed(2)} KB` : ''}
+                                    </div>
+                                </div>
+                                <div style="text-align: right; font-size: 12px; color: var(--text-secondary);">
+                                    ${call.duration_ms ? `${call.duration_ms.toFixed(2)} ms` : ''}
+                                </div>
+                            </div>
+                            ${call.error_message ? `<div style="color: var(--error-text); font-size: 12px; margin-top: 8px;">Error: ${escapeHtml(call.error_message)}</div>` : ''}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+
+            // No data message
+            if (allEvents.length === 0 && !hasQueries && !hasApiCalls) {
+                html += `
+                    <div class="detail-section">
+                        <p style="text-align: center; color: var(--text-tertiary); padding: 20px;">
+                            No event data available for this trace.
+                        </p>
+                    </div>
+                `;
+            }
+
+            modalBody.innerHTML = html;
+        }
+
+        function closeTraceModal() {
+            document.getElementById('trace-modal').classList.remove('active');
+        }
+
+        // Close modals on background click
+        document.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('trace-modal')) closeTraceModal();
+            if (e.target === document.getElementById('event-modal')) closeEventModal();
+        });
+
+        // ========================
+        // Export & Cleanup
+        // ========================
+        async function exportData() {
+            const format = document.getElementById('export-format').value;
+            const source = document.getElementById('export-source').value;
+            const messageDiv = document.getElementById('export-message');
+
+            try {
+                messageDiv.innerHTML = '<div class="loading">Preparing export...</div>';
+
+                let url = `${API_BASE}/export?format=${format}`;
+                if (source) url += `&source=${source}`;
+                url = appendAppFilter(url);
+
+                const response = await fetch(url);
+                const blob = await response.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = `traces-export-${Date.now()}.${format === 'csv' ? 'csv' : 'json'}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(downloadUrl);
+                document.body.removeChild(a);
+
+                messageDiv.innerHTML = '<div class="success-message">Export downloaded successfully!</div>';
+                setTimeout(() => messageDiv.innerHTML = '', 3000);
+            } catch (error) {
+                console.error('Error exporting:', error);
+                messageDiv.innerHTML = '<div class="error-message">Export failed. Please try again.</div>';
+            }
+        }
+
+        async function cleanupDatabase() {
+            if (!confirm('This will delete old traces. Are you sure?')) return;
+
+            const messageDiv = document.getElementById('cleanup-message');
+            try {
+                messageDiv.innerHTML = '<div class="loading">Running cleanup...</div>';
+
+                const response = await fetch(`${API_BASE}/cleanup`, { method: 'POST' });
+                const data = await response.json();
+
+                messageDiv.innerHTML = `<div class="success-message">${escapeHtml(data.message)}</div>`;
+                setTimeout(() => messageDiv.innerHTML = '', 3000);
+            } catch (error) {
+                console.error('Error cleaning up:', error);
+                messageDiv.innerHTML = '<div class="error-message">Cleanup failed. Please try again.</div>';
+            }
+        }
+
+        // ========================
+        // Theme Toggle
+        // ========================
+        function toggleTheme() {
+            var current = localStorage.getItem('zamu-theme') || 'light';
+            var next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('zamu-theme', next);
+            document.querySelectorAll('.theme-icon').forEach(function(el) {
+                el.textContent = next === 'dark' ? '\u2600' : '\uD83C\uDF19';
+            });
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            var theme = localStorage.getItem('zamu-theme') || 'light';
+            document.querySelectorAll('.theme-icon').forEach(function(el) {
+                el.textContent = theme === 'dark' ? '\u2600' : '\uD83C\uDF19';
+            });
+            init();
+        });
+    </script>
+</body>
+
+</html>

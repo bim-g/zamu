@@ -1,0 +1,43 @@
+{
+  "name": "zamu/monitoring-tracing",
+  "description": "Lightweight, self-hosted monitoring and tracing solution with frontend and backend instrumentation",
+  "type": "project",
+  "license": "MIT",
+  "authors": [
+    {
+      "name": "Zamu Development Team",
+      "email": "dev@zamu.local"
+    }
+  ],
+  "require": {
+    "php": ">=7.4"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^9.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Zamu\\": "backend/"
+    }
+  },
+  "scripts": {
+    "test": "php test.php",
+    "start": "php -S localhost:8000",
+    "server": "php -S localhost:8000"
+  },
+  "keywords": [
+    "monitoring",
+    "tracing",
+    "observability",
+    "logging",
+    "analytics",
+    "sqlite",
+    "lightweight",
+    "self-hosted"
+  ],
+  "homepage": "https://github.com/zamu-monitoring/zamu",
+  "support": {
+    "issues": "https://github.com/zamu-monitoring/zamu/issues",
+    "docs": "./docs/"
+  }
+}

@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trace Detail - Zamu</title>
+    <script>
+        (function() {
+            var t = localStorage.getItem('zamu-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" href="zamu.css">
+</head>
+
+<body class="trace-detail-page">
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="top-bar-left">
+            <a href="/public/dashboard.html">&#8592; Dashboard</a>
+            <h1>Trace Detail</h1>
+            <span class="trace-id-bar" id="trace-id-bar">Loading...</span>
+        </div>
+        <div class="top-bar-right">
+            <span id="trace-app-id" style="display: none; background: var(--accent-primary); color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px;"></span>
+            <span id="trace-source">-</span>
+            <span id="trace-time">-</span>
+            <span id="trace-timezone" style="font-size: 12px; opacity: 0.7;">-</span>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                <span class="theme-icon"></span>
+            </button>
+        </div>
+    </div>
+
+    <div class="page-layout">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-nav" id="sidebar-nav">
+                <a href="#overview" class="active">Overview</a>
+                <a href="#timeline">Timeline <span class="nav-count" id="nav-timeline-count">0</span></a>
+                <a href="#session">Session Context</a>
+                <a href="#vitals">Web Vitals <span class="nav-count" id="nav-vitals-count">0</span></a>
+                <a href="#network">Network <span class="nav-count" id="nav-network-count">0</span></a>
+                <a href="#errors">Errors <span class="nav-count" id="nav-errors-count">0</span></a>
+                <a href="#interactions">Interactions <span class="nav-count" id="nav-interactions-count">0</span></a>
+                <a href="#lifecycle">Lifecycle <span class="nav-count" id="nav-lifecycle-count">0</span></a>
+                <a href="#performance">Performance <span class="nav-count" id="nav-performance-count">0</span></a>
+                <a href="#console">Console <span class="nav-count" id="nav-console-count">0</span></a>
+                <a href="#queries">DB Queries <span class="nav-count" id="nav-queries-count">0</span></a>
+                <a href="#api-calls">API Calls <span class="nav-count" id="nav-api-count">0</span></a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-content">
+            <div class="loading-state" id="loading-state">
+                <div class="loading-spinner"></div>
+                <p>Loading trace details...</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API_BASE = '/backend/index.php';
+        let traceData = null;
+        let allEvents = [];
+        let categorizedEvents = {};
+        let allExpanded = false;
+
+        // ========================
+        // Utility
+        // ========================
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            const div = document.createElement('div');
+            div.textContent = String(str);
+            return div.innerHTML;
+        }
+
+        function getEventCategory(type) {
+            if (['error', 'fetch_error', 'xhr_error', 'unhandled_rejection', 'console_error'].includes(type)) return 'error';
+            if (['fetch', 'xhr', 'resource'].includes(type)) return 'network';
+            if (['web_vital'].includes(type)) return 'vital';
+            if (['performance_long_task', 'timing'].includes(type)) return 'performance';
+            if (['click', 'form_submit', 'button_click', 'custom_event'].includes(type)) return 'interaction';
+            if (['lifecycle', 'session_context'].includes(type)) return 'lifecycle';
+            if (['console_warn'].includes(type)) return 'warning';
+            return 'custom';
+        }
+
+        function getBadgeClass(type) {
+            return 'badge-type badge-type-' + getEventCategory(type);
+        }
+
+        function getCategoryColor(category) {
+            const colors = {
+                error: '#dc2626', network: '#0d6efd', vital: '#0dcaf0',
+                performance: '#6f42c1', interaction: '#198754', lifecycle: '#fd7e14',
+                warning: '#ffc107', custom: '#6c757d'
+            };
+            return colors[category] || '#6c757d';
+        }
+
+        function formatDuration(ms) {
+            if (ms === null || ms === undefined) return '-';
+            if (ms >= 1000) return (ms / 1000).toFixed(2) + 's';
+            return Math.round(ms) + 'ms';
+        }
+
+        function formatRelativeTime(timestamp, baseTimestamp) {
+            if (!timestamp || !baseTimestamp) return '+0ms';
+            const diff = new Date(timestamp) - new Date(baseTimestamp);
+            if (diff < 0) return '+0ms';
+            if (diff >= 60000) return '+' + (diff / 60000).toFixed(1) + 'm';
+            if (diff >= 1000) return '+' + (diff / 1000).toFixed(1) + 's';
+            return '+' + Math.round(diff) + 'ms';
+        }
+
+        function formatVitalValue(metric, value) {
+            if (value === null || value === undefined) return '--';
+            if (metric === 'cls') return value.toFixed(3);
+            return value >= 1000 ? (value / 1000).toFixed(2) + 's' : Math.round(value) + 'ms';
+        }
+
+        function getVitalRatingColor(rating) {
+            const colors = { 'good': '#10b981', 'needs-improvement': '#f59e0b', 'poor': '#dc2626' };
+            return colors[rating] || '#64748b';
+        }
+
+        function getVitalFullName(metric) {
+            const names = { fcp: 'First Contentful Paint', lcp: 'Largest Contentful Paint', ttfb: 'Time to First Byte', cls: 'Cumulative Layout Shift', inp: 'Interaction to Next Paint' };
+            return names[metric] || metric;
+        }
+
+        function getVitalThresholds(metric) {
+            const t = { fcp: 'Good: <1.8s | Poor: >3s', lcp: 'Good: <2.5s | Poor: >4s', ttfb: 'Good: <800ms | Poor: >1.8s', cls: 'Good: <0.1 | Poor: >0.25', inp: 'Good: <200ms | Poor: >500ms' };
+            return t[metric] || '';
+        }
+
+        function formatSourceLocation(meta) {
+            if (!meta) return '';
+            // Check _source from captureSourceLocation
+            if (meta._source) {
+                const s = meta._source;
+                const shortFile = s.file ? s.file.split('/').pop() : '';
+                return shortFile + ':' + s.line + (s.fn ? ' (' + s.fn + ')' : '');
+            }
+            // Check error source info
+            if (meta.filename) {
+                const shortFile = meta.filename.split('/').pop();
+                return shortFile + ':' + (meta.lineno || '') + (meta.colno ? ':' + meta.colno : '');
+            }
+            return '';
+        }
+
+        function syntaxHighlightJson(obj, indent) {
+            indent = indent || 0;
+            const pad = '  '.repeat(indent);
+            if (obj === null) return '<span class="json-null">null</span>';
+            if (obj === undefined) return '<span class="json-null">undefined</span>';
+            if (typeof obj === 'boolean') return '<span class="json-boolean">' + obj + '</span>';
+            if (typeof obj === 'number') return '<span class="json-number">' + obj + '</span>';
+            if (typeof obj === 'string') return '<span class="json-string">"' + escapeHtml(obj) + '"</span>';
+
+            if (Array.isArray(obj)) {
+                if (obj.length === 0) return '[]';
+                let result = '[\n';
+                obj.forEach((item, i) => {
+                    result += pad + '  ' + syntaxHighlightJson(item, indent + 1);
+                    if (i < obj.length - 1) result += ',';
+                    result += '\n';
+                });
+                result += pad + ']';
+                return result;
+            }
+
+            if (typeof obj === 'object') {
+                const keys = Object.keys(obj);
+                if (keys.length === 0) return '{}';
+                let result = '{\n';
+                keys.forEach((key, i) => {
+                    result += pad + '  <span class="json-key">"' + escapeHtml(key) + '"</span>: ' + syntaxHighlightJson(obj[key], indent + 1);
+                    if (i < keys.length - 1) result += ',';
+                    result += '\n';
+                });
+                result += pad + '}';
+                return result;
+            }
+
+            return escapeHtml(String(obj));
+        }
+
+        // ========================
+        // Data Loading
+        // ========================
+        async function loadTraceData() {
+            const params = new URLSearchParams(window.location.search);
+            const traceId = params.get('id');
+
+            if (!traceId) {
+                document.getElementById('main-content').innerHTML = '<div class="loading-state"><p>No trace ID specified. Add ?id=TRACE_ID to the URL.</p></div>';
+                return;
+            }
+
+            document.getElementById('trace-id-bar').textContent = traceId;
+
+            try {
+                const [traceResp, timelineResp] = await Promise.all([
+                    fetch(`${API_BASE}/traces/${traceId}`),
+                    fetch(`${API_BASE}/events/timeline?trace_id=${traceId}`)
+                ]);
+
+                if (!traceResp.ok) {
+                    throw new Error('Trace not found');
+                }
+
+                traceData = await traceResp.json();
+                const timelineData = await timelineResp.json();
+                allEvents = timelineData.events || [];
+
+                // Update top bar
+                document.title = `Trace ${traceId.substring(0, 12)}... - Zamu`;
+                document.getElementById('trace-source').textContent = 'Source: ' + (traceData.source || '-');
+                if (traceData.app_id) {
+                    const appEl = document.getElementById('trace-app-id');
+                    appEl.textContent = 'App: ' + traceData.app_id;
+                    appEl.style.display = '';
+                }
+                document.getElementById('trace-time').textContent = traceData.timestamp ? new Date(traceData.timestamp).toLocaleString() : '-';
+                document.getElementById('trace-timezone').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+                // Categorize events
+                categorizedEvents = {
+                    session: allEvents.filter(e => e.event_type === 'session_context'),
+                    vitals: allEvents.filter(e => e.event_type === 'web_vital'),
+                    network: allEvents.filter(e => ['fetch', 'fetch_error', 'xhr', 'xhr_error'].includes(e.event_type)),
+                    errors: allEvents.filter(e => ['error', 'fetch_error', 'xhr_error', 'unhandled_rejection', 'console_error'].includes(e.event_type)),
+                    interactions: allEvents.filter(e => ['click', 'form_submit', 'button_click', 'custom_event'].includes(e.event_type)),
+                    lifecycle: allEvents.filter(e => e.event_type === 'lifecycle'),
+                    performance: allEvents.filter(e => ['performance_long_task', 'resource', 'timing'].includes(e.event_type)),
+                    console: allEvents.filter(e => ['console_error', 'console_warn'].includes(e.event_type))
+                };
+
+                // Update sidebar counts
+                document.getElementById('nav-timeline-count').textContent = allEvents.length;
+                document.getElementById('nav-vitals-count').textContent = categorizedEvents.vitals.length;
+                document.getElementById('nav-network-count').textContent = categorizedEvents.network.length;
+                document.getElementById('nav-errors-count').textContent = categorizedEvents.errors.length;
+                document.getElementById('nav-interactions-count').textContent = categorizedEvents.interactions.length;
+                document.getElementById('nav-lifecycle-count').textContent = categorizedEvents.lifecycle.length;
+                document.getElementById('nav-performance-count').textContent = categorizedEvents.performance.length;
+                document.getElementById('nav-console-count').textContent = categorizedEvents.console.length;
+                document.getElementById('nav-queries-count').textContent = (traceData.queries || []).length;
+                document.getElementById('nav-api-count').textContent = (traceData.api_calls || []).length;
+
+                renderPage();
+            } catch (error) {
+                document.getElementById('main-content').innerHTML = `
+                    <div class="loading-state">
+                        <p style="color: var(--error-text);">Error loading trace: ${escapeHtml(error.message)}</p>
+                        <a href="/public/dashboard.html" class="btn" style="margin-top: 12px;">Back to Dashboard</a>
+                    </div>`;
+            }
+        }
+
+        // ========================
+        // Rendering
+        // ========================
+        function renderPage() {
+            const main = document.getElementById('main-content');
+            let html = '';
+
+            html += renderOverview();
+            html += renderTimeline();
+            html += renderSessionContext();
+            html += renderWebVitals();
+            html += renderNetwork();
+            html += renderErrors();
+            html += renderInteractions();
+            html += renderLifecycle();
+            html += renderPerformance();
+            html += renderConsole();
+            html += renderQueries();
+            html += renderApiCalls();
+
+            main.innerHTML = html;
+            setupTimelineInteractions();
+            setupScrollSpy();
+        }
+
+        function renderOverview() {
+            const summary = {};
+            allEvents.forEach(e => {
+                summary[e.event_type] = (summary[e.event_type] || 0) + 1;
+            });
+
+            const totalErrors = categorizedEvents.errors.length;
+            const totalNetwork = categorizedEvents.network.length;
+            const avgDuration = allEvents.filter(e => e.duration_ms > 0).reduce((sum, e) => sum + e.duration_ms, 0) / (allEvents.filter(e => e.duration_ms > 0).length || 1);
+
+            let html = `<div class="section" id="overview">
+                <div class="section-header"><h2>Overview</h2></div>
+                <div class="stats-grid">
+                    ${traceData.app_id ? `<div class="stat-card">
+                        <div class="stat-label">Application</div>
+                        <div class="stat-value" style="font-size: 16px;">${escapeHtml(traceData.app_id)}</div>
+                    </div>` : ''}
+                    <div class="stat-card">
+                        <div class="stat-label">Total Events</div>
+                        <div class="stat-value">${allEvents.length}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Errors</div>
+                        <div class="stat-value" style="color: ${totalErrors > 0 ? 'var(--error-text)' : 'var(--success)'}">${totalErrors}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Network Requests</div>
+                        <div class="stat-value">${totalNetwork}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-label">Event Types</div>
+                        <div class="stat-value">${Object.keys(summary).length}</div>
+                    </div>
+                </div>`;
+
+            // Event distribution
+            const sortedTypes = Object.entries(summary).sort((a, b) => b[1] - a[1]);
+            const maxCount = sortedTypes.length > 0 ? sortedTypes[0][1] : 1;
+
+            html += '<div class="card"><h3 style="font-size: 14px; margin-bottom: 12px; color: var(--text-secondary);">Event Distribution</h3>';
+            sortedTypes.forEach(([type, count]) => {
+                const color = getCategoryColor(getEventCategory(type));
+                const pct = (count / maxCount) * 100;
+                html += `<div class="dist-bar-container">
+                    <div class="dist-bar-label"><span class="name">${escapeHtml(type)}</span><span class="count">${count}</span></div>
+                    <div class="dist-bar"><div class="dist-bar-fill" style="width: ${pct}%; background: ${color};"></div></div>
+                </div>`;
+            });
+            html += '</div></div>';
+
+            return html;
+        }
+
+        function renderTimeline() {
+            const baseTimestamp = allEvents.length > 0 ? allEvents[0].timestamp : null;
+
+            // Build type options
+            const types = [...new Set(allEvents.map(e => e.event_type))].sort();
+
+            let html = `<div class="section" id="timeline">
+                <div class="section-header">
+                    <h2>Timeline</h2>
+                    <span class="count">${allEvents.length} events</span>
+                </div>
+                <div class="timeline-controls">
+                    <select id="timeline-filter" onchange="filterTimeline()">
+                        <option value="">All Types</option>
+                        ${types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}
+                    </select>
+                    <input type="text" id="timeline-search" placeholder="Search events..." oninput="filterTimeline()">
+                    <label><input type="checkbox" id="timeline-expand-all" onchange="toggleExpandAll()"> Show all payloads</label>
+                </div>
+                <div id="timeline-list">`;
+
+            allEvents.forEach((event, index) => {
+                html += renderTimelineItem(event, index, baseTimestamp);
+            });
+
+            html += '</div></div>';
+            return html;
+        }
+
+        function renderTimelineItem(event, index, baseTimestamp) {
+            const meta = event.metadata || {};
+            const relTime = formatRelativeTime(event.timestamp, baseTimestamp);
+            const sourceLocation = formatSourceLocation(meta);
+            const category = getEventCategory(event.event_type);
+            const name = event.event_name || '-';
+            const duration = event.duration_ms && !['session_context'].includes(event.event_type) ? formatDuration(event.duration_ms) : '';
+
+            return `<div class="timeline-item" data-type="${escapeHtml(event.event_type)}" data-name="${escapeHtml(name.toLowerCase())}" data-index="${index}">
+                <div class="timeline-item-header" onclick="toggleTimelineItem(this)">
+                    <span class="timeline-expand-icon">&#9654;</span>
+                    <span class="timeline-time">${relTime}</span>
+                    <span class="${getBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                    <span class="timeline-name">${escapeHtml(name)}</span>
+                    ${sourceLocation ? `<span class="timeline-source" title="${escapeHtml(sourceLocation)}">${escapeHtml(sourceLocation)}</span>` : ''}
+                    <span class="timeline-duration">${duration}</span>
+                </div>
+                <div class="timeline-detail">
+                    ${event.error_message ? `<div class="detail-label">Error Message</div><div class="error-message">${escapeHtml(event.error_message)}</div>` : ''}
+                    ${event.error_stack ? `<div class="detail-label">Stack Trace</div><pre class="stack-block">${escapeHtml(event.error_stack)}</pre>` : ''}
+                    ${event.url ? `<div class="detail-label">URL</div><div style="font-family: monospace; font-size: 12px; color: var(--text-secondary); word-break: break-all;">${escapeHtml(event.url)}</div>` : ''}
+                    ${event.status ? `<div class="detail-label">Status</div><div style="font-size: 13px;">${escapeHtml(String(event.status))}</div>` : ''}
+                    ${Object.keys(meta).length > 0 ? `<div class="detail-label">Metadata / Payload</div><div class="json-block">${syntaxHighlightJson(meta)}</div>` : ''}
+                </div>
+            </div>`;
+        }
+
+        function renderSessionContext() {
+            const events = categorizedEvents.session;
+            if (events.length === 0) return `<div class="section" id="session"><div class="section-header"><h2>Session Context</h2></div><div class="empty-state">No session context captured</div></div>`;
+
+            const ctx = events[0].metadata || {};
+            const items = [];
+            if (ctx.screenWidth) items.push(['Screen', `${ctx.screenWidth}x${ctx.screenHeight} @${ctx.devicePixelRatio || 1}x`]);
+            if (ctx.viewportWidth) items.push(['Viewport', `${ctx.viewportWidth}x${ctx.viewportHeight}`]);
+            if (ctx.language) items.push(['Language', ctx.language]);
+            if (ctx.platform) items.push(['Platform', ctx.platform]);
+            if (ctx.connectionType) items.push(['Connection', `${ctx.connectionType}${ctx.connectionDownlink ? ' (' + ctx.connectionDownlink + ' Mbps)' : ''}`]);
+            if (ctx.connectionRtt) items.push(['RTT', ctx.connectionRtt + 'ms']);
+            if (ctx.online !== undefined) items.push(['Online', ctx.online ? 'Yes' : 'No']);
+            if (ctx.colorDepth) items.push(['Color Depth', ctx.colorDepth + '-bit']);
+            if (ctx.cookiesEnabled !== undefined) items.push(['Cookies', ctx.cookiesEnabled ? 'Enabled' : 'Disabled']);
+            if (ctx.usedJSHeapSize) items.push(['JS Heap', (ctx.usedJSHeapSize / (1024 * 1024)).toFixed(1) + ' / ' + (ctx.jsHeapSizeLimit / (1024 * 1024)).toFixed(0) + ' MB']);
+
+            let html = `<div class="section" id="session">
+                <div class="section-header"><h2>Session Context</h2></div>
+                <div class="session-grid">`;
+            items.forEach(([label, value]) => {
+                html += `<div class="session-item"><span class="label">${label}</span><span class="value">${escapeHtml(value)}</span></div>`;
+            });
+            html += '</div>';
+
+            // Also show user agent
+            if (events[0].user_agent) {
+                html += `<div style="margin-top: 12px; padding: 10px 12px; background: var(--bg-inset); border-radius: 6px; font-size: 11px; color: var(--text-tertiary); font-family: monospace; word-break: break-word;">${escapeHtml(events[0].user_agent)}</div>`;
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        function renderWebVitals() {
+            const events = categorizedEvents.vitals;
+
+            let html = `<div class="section" id="vitals">
+                <div class="section-header"><h2>Web Vitals</h2><span class="count">${events.length} metrics</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No web vitals captured</div></div>';
+                return html;
+            }
+
+            html += '<div class="vitals-grid">';
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                const metric = meta.metric || event.event_name || '';
+                const value = formatVitalValue(metric, meta.value || event.duration_ms);
+                const rating = meta.rating || 'unknown';
+                const color = getVitalRatingColor(rating);
+
+                html += `<div class="vital-card vital-${rating}">
+                    <div class="vital-name">${(metric || '').toUpperCase()}</div>
+                    <div class="vital-full-name">${getVitalFullName(metric)}</div>
+                    <div class="vital-value">${value}</div>
+                    <div class="vital-rating" style="background: ${color}22; color: ${color};">${rating.replace(/-/g, ' ')}</div>
+                    <div class="vital-thresholds">${getVitalThresholds(metric)}</div>
+                </div>`;
+            });
+            html += '</div></div>';
+            return html;
+        }
+
+        function renderNetwork() {
+            const events = categorizedEvents.network;
+            let html = `<div class="section" id="network">
+                <div class="section-header"><h2>Network Requests</h2><span class="count">${events.length} requests</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No network requests captured</div></div>';
+                return html;
+            }
+
+            html += `<div class="table-container"><table>
+                <thead><tr><th>Time</th><th>Method</th><th>URL</th><th>Status</th><th>Duration</th></tr></thead><tbody>`;
+
+            const baseTimestamp = allEvents.length > 0 ? allEvents[0].timestamp : null;
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                const method = meta.method || 'GET';
+                const url = meta.url || event.url || event.event_name || '-';
+                const status = meta.status || event.status || '-';
+                const isError = event.event_type.includes('error') || (status >= 400);
+                const relTime = formatRelativeTime(event.timestamp, baseTimestamp);
+
+                html += `<tr class="${isError ? 'row-error' : ''}" title="${escapeHtml(url)}" style="cursor: pointer;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display === 'none' ? 'table-row' : 'none'">
+                    <td style="font-family: monospace; font-size: 11px; color: var(--text-tertiary);">${relTime}</td>
+                    <td><span class="method-badge">${escapeHtml(method)}</span></td>
+                    <td class="url-cell">${escapeHtml(url)}</td>
+                    <td><span class="status-badge ${isError ? 'status-err' : 'status-ok'}">${status}</span></td>
+                    <td style="font-family: monospace; font-size: 12px;">${formatDuration(event.duration_ms)}</td>
+                </tr>
+                <tr style="display: none;"><td colspan="5" style="padding: 0 12px 12px;">
+                    <div class="json-block" style="margin-top: 4px;">${syntaxHighlightJson(meta)}</div>
+                </td></tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+            return html;
+        }
+
+        function renderErrors() {
+            const events = categorizedEvents.errors;
+            let html = `<div class="section" id="errors">
+                <div class="section-header"><h2>Errors</h2><span class="count" style="color: var(--error-text);">${events.length} errors</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No errors captured</div></div>';
+                return html;
+            }
+
+            const baseTimestamp = allEvents.length > 0 ? allEvents[0].timestamp : null;
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                const message = event.error_message || meta.message || event.event_name || 'Unknown error';
+                const sourceLocation = formatSourceLocation(meta);
+                const relTime = formatRelativeTime(event.timestamp, baseTimestamp);
+
+                html += `<div class="error-card">
+                    <div class="error-card-header">
+                        <div>
+                            <span class="${getBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                            <span style="font-size: 11px; color: var(--text-tertiary); margin-left: 8px;">${relTime}</span>
+                        </div>
+                        ${sourceLocation ? `<span class="error-source">${escapeHtml(sourceLocation)}</span>` : ''}
+                    </div>
+                    <div class="error-message">${escapeHtml(message)}</div>
+                    ${event.error_stack ? `<details style="margin-top: 6px;"><summary style="font-size: 11px; color: var(--text-tertiary); cursor: pointer;">Stack Trace</summary><pre class="stack-block" style="margin-top: 4px;">${escapeHtml(event.error_stack)}</pre></details>` : ''}
+                    ${Object.keys(meta).length > 0 ? `<details style="margin-top: 6px;"><summary style="font-size: 11px; color: var(--text-tertiary); cursor: pointer;">Metadata</summary><div class="json-block" style="margin-top: 4px;">${syntaxHighlightJson(meta)}</div></details>` : ''}
+                </div>`;
+            });
+
+            html += '</div>';
+            return html;
+        }
+
+        function renderInteractions() {
+            const events = categorizedEvents.interactions;
+            let html = `<div class="section" id="interactions">
+                <div class="section-header"><h2>Interactions</h2><span class="count">${events.length} events</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No interactions captured</div></div>';
+                return html;
+            }
+
+            const baseTimestamp = allEvents.length > 0 ? allEvents[0].timestamp : null;
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                const relTime = formatRelativeTime(event.timestamp, baseTimestamp);
+                const sourceLocation = formatSourceLocation(meta);
+
+                html += `<div class="interaction-card">
+                    <div class="interaction-card-header">
+                        <div>
+                            <span class="${getBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
+                            <strong style="margin-left: 8px;">${escapeHtml(event.event_name || '-')}</strong>
+                            ${meta.element ? `<span style="margin-left: 8px; color: var(--text-tertiary); font-size: 11px;">&lt;${escapeHtml(meta.element)}&gt;</span>` : ''}
+                            ${meta.id ? `<span style="margin-left: 4px; color: var(--syntax-key); font-size: 11px; font-family: monospace;">#${escapeHtml(meta.id)}</span>` : ''}
+                        </div>
+                        <span style="font-size: 11px; color: var(--text-tertiary);">${relTime}</span>
+                    </div>
+                    ${meta.handler ? `<div style="margin-top: 4px; font-family: monospace; font-size: 11px; color: var(--text-secondary);">Handler: <span style="color: var(--syntax-string);">${escapeHtml(meta.handler)}</span></div>` : ''}
+                    ${meta.href ? `<div style="margin-top: 2px; font-family: monospace; font-size: 11px; color: var(--text-secondary);">Href: ${escapeHtml(meta.href)}</div>` : ''}
+                    ${sourceLocation ? `<div style="margin-top: 2px; font-family: monospace; font-size: 10px; color: var(--text-tertiary);">Source: ${escapeHtml(sourceLocation)}</div>` : ''}
+                    ${meta.formId || meta.formName || meta.fieldCount ? `<div style="margin-top: 4px; font-size: 12px; color: var(--text-secondary);">Form: ${meta.formName || meta.formId || 'unnamed'} | ${meta.fieldCount || 0} fields | ${meta.method || 'GET'}</div>` : ''}
+                    ${Object.keys(meta).filter(k => !['element', 'id', 'classes', 'text', 'handler', 'href', '_source', 'formId', 'formName', 'action', 'method', 'fieldCount'].includes(k)).length > 0 ?
+                        `<details style="margin-top: 4px;"><summary style="font-size: 11px; color: var(--text-tertiary); cursor: pointer;">Payload</summary><div class="json-block" style="margin-top: 4px;">${syntaxHighlightJson(meta)}</div></details>` : ''}
+                </div>`;
+            });
+
+            html += '</div>';
+            return html;
+        }
+
+        function renderLifecycle() {
+            const events = categorizedEvents.lifecycle;
+            let html = `<div class="section" id="lifecycle">
+                <div class="section-header"><h2>Lifecycle Events</h2><span class="count">${events.length} events</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No lifecycle events captured</div></div>';
+                return html;
+            }
+
+            html += '<div class="card">';
+            const baseTimestamp = allEvents.length > 0 ? allEvents[0].timestamp : null;
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                const relTime = formatRelativeTime(event.timestamp, baseTimestamp);
+
+                html += `<div class="lifecycle-item">
+                    <div class="lifecycle-dot"></div>
+                    <div style="flex: 1;">
+                        <strong style="font-size: 13px;">${escapeHtml(event.event_name || '-')}</strong>
+                        ${meta.navigationType ? `<div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">
+                            Navigation: ${meta.navigationType}
+                            ${meta.domContentLoaded ? ' | DOM Loaded: ' + formatDuration(meta.domContentLoaded) : ''}
+                            ${meta.domComplete ? ' | DOM Complete: ' + formatDuration(meta.domComplete) : ''}
+                            ${meta.loadEvent ? ' | Load: ' + formatDuration(meta.loadEvent) : ''}
+                        </div>` : ''}
+                    </div>
+                    <span style="font-family: monospace; font-size: 11px; color: var(--text-tertiary);">${relTime}</span>
+                    <span style="font-family: monospace; font-size: 11px; color: var(--text-secondary);">${formatDuration(event.duration_ms)}</span>
+                </div>`;
+            });
+            html += '</div></div>';
+            return html;
+        }
+
+        function renderPerformance() {
+            const events = categorizedEvents.performance;
+            let html = `<div class="section" id="performance">
+                <div class="section-header"><h2>Performance</h2><span class="count">${events.length} events</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No performance events captured</div></div>';
+                return html;
+            }
+
+            html += `<div class="table-container"><table>
+                <thead><tr><th>Type</th><th>Name</th><th>Duration</th><th>Details</th></tr></thead><tbody>`;
+
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                html += `<tr>
+                    <td><span class="${getBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span></td>
+                    <td>${escapeHtml(event.event_name || '-')}</td>
+                    <td style="font-family: monospace;">${formatDuration(event.duration_ms)}</td>
+                    <td style="font-size: 11px; color: var(--text-secondary);">
+                        ${meta.type ? 'Type: ' + escapeHtml(meta.type) : ''}
+                        ${meta.size ? ' | Size: ' + (meta.size / 1024).toFixed(1) + 'KB' : ''}
+                    </td>
+                </tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+            return html;
+        }
+
+        function renderConsole() {
+            const events = categorizedEvents.console;
+            let html = `<div class="section" id="console">
+                <div class="section-header"><h2>Console Output</h2><span class="count">${events.length} entries</span></div>`;
+
+            if (events.length === 0) {
+                html += '<div class="empty-state">No console output captured</div></div>';
+                return html;
+            }
+
+            html += '<div class="card" style="padding: 0;">';
+            const baseTimestamp = allEvents.length > 0 ? allEvents[0].timestamp : null;
+            events.forEach(event => {
+                const meta = event.metadata || {};
+                const isError = event.event_type === 'console_error';
+                const sourceLocation = formatSourceLocation(meta);
+                const relTime = formatRelativeTime(event.timestamp, baseTimestamp);
+
+                html += `<div class="console-item ${isError ? 'console-error' : 'console-warn'}">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <span>${escapeHtml(meta.message || event.event_name || '-')}</span>
+                        <span style="font-size: 10px; color: var(--text-tertiary); flex-shrink: 0; margin-left: 12px;">${relTime}${sourceLocation ? ' | ' + escapeHtml(sourceLocation) : ''}</span>
+                    </div>
+                </div>`;
+            });
+            html += '</div></div>';
+            return html;
+        }
+
+        function renderQueries() {
+            const queries = traceData.queries || [];
+            let html = `<div class="section" id="queries">
+                <div class="section-header"><h2>Database Queries</h2><span class="count">${queries.length} queries</span></div>`;
+
+            if (queries.length === 0) {
+                html += '<div class="empty-state">No database queries recorded</div></div>';
+                return html;
+            }
+
+            html += `<div class="table-container"><table>
+                <thead><tr><th>#</th><th>Query</th><th>Duration</th><th>Rows</th><th>Error</th></tr></thead><tbody>`;
+
+            queries.forEach((q, i) => {
+                html += `<tr class="${q.error_message ? 'row-error' : ''}">
+                    <td>${i + 1}</td>
+                    <td style="font-family: monospace; font-size: 11px; max-width: 500px; word-break: break-word;">${escapeHtml(q.query)}</td>
+                    <td style="font-family: monospace;">${q.duration_ms ? q.duration_ms.toFixed(2) + 'ms' : '-'}</td>
+                    <td>${q.rows_affected !== null ? q.rows_affected : '-'}</td>
+                    <td style="color: var(--error-text);">${q.error_message ? escapeHtml(q.error_message) : '-'}</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+            return html;
+        }
+
+        function renderApiCalls() {
+            const calls = traceData.api_calls || [];
+            let html = `<div class="section" id="api-calls">
+                <div class="section-header"><h2>API Calls</h2><span class="count">${calls.length} calls</span></div>`;
+
+            if (calls.length === 0) {
+                html += '<div class="empty-state">No API calls recorded</div></div>';
+                return html;
+            }
+
+            html += `<div class="table-container"><table>
+                <thead><tr><th>Method</th><th>Endpoint</th><th>Status</th><th>Duration</th><th>Size</th></tr></thead><tbody>`;
+
+            calls.forEach(call => {
+                const isError = call.status_code >= 400 || call.error_message;
+                html += `<tr class="${isError ? 'row-error' : ''}">
+                    <td><span class="method-badge">${escapeHtml(call.method || 'GET')}</span></td>
+                    <td style="font-family: monospace; font-size: 11px;">${escapeHtml(call.endpoint)}</td>
+                    <td><span class="status-badge ${isError ? 'status-err' : 'status-ok'}">${call.status_code}</span></td>
+                    <td style="font-family: monospace;">${call.duration_ms ? call.duration_ms.toFixed(2) + 'ms' : '-'}</td>
+                    <td>${call.response_size ? (call.response_size / 1024).toFixed(1) + 'KB' : '-'}</td>
+                </tr>`;
+            });
+
+            html += '</tbody></table></div></div>';
+            return html;
+        }
+
+        // ========================
+        // Interactions
+        // ========================
+        function toggleTimelineItem(header) {
+            const item = header.closest('.timeline-item');
+            item.classList.toggle('expanded');
+        }
+
+        function filterTimeline() {
+            const filterType = document.getElementById('timeline-filter').value;
+            const searchText = document.getElementById('timeline-search').value.toLowerCase();
+            const items = document.querySelectorAll('#timeline-list .timeline-item');
+
+            items.forEach(item => {
+                const type = item.getAttribute('data-type');
+                const name = item.getAttribute('data-name');
+                const matchesType = !filterType || type === filterType;
+                const matchesSearch = !searchText || name.includes(searchText) || type.includes(searchText);
+                item.style.display = (matchesType && matchesSearch) ? '' : 'none';
+            });
+        }
+
+        function toggleExpandAll() {
+            allExpanded = document.getElementById('timeline-expand-all').checked;
+            const items = document.querySelectorAll('#timeline-list .timeline-item');
+            items.forEach(item => {
+                if (allExpanded) {
+                    item.classList.add('expanded');
+                } else {
+                    item.classList.remove('expanded');
+                }
+            });
+        }
+
+        function setupTimelineInteractions() {
+            // Already handled via onclick attributes
+        }
+
+        function setupScrollSpy() {
+            const sections = document.querySelectorAll('.section');
+            const navLinks = document.querySelectorAll('.sidebar-nav a');
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        const id = entry.target.id;
+                        navLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+                        });
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '-60px 0px -80% 0px' });
+
+            sections.forEach(section => observer.observe(section));
+
+            // Smooth scroll on nav click
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const target = document.querySelector(link.getAttribute('href'));
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            });
+        }
+
+        // ========================
+        // Theme Toggle
+        // ========================
+        function toggleTheme() {
+            var current = localStorage.getItem('zamu-theme') || 'light';
+            var next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('zamu-theme', next);
+            document.querySelectorAll('.theme-icon').forEach(function(el) {
+                el.textContent = next === 'dark' ? '\u2600' : '\uD83C\uDF19';
+            });
+        }
+
+        // ========================
+        // Initialize
+        // ========================
+        document.addEventListener('DOMContentLoaded', function() {
+            var theme = localStorage.getItem('zamu-theme') || 'light';
+            document.querySelectorAll('.theme-icon').forEach(function(el) {
+                el.textContent = theme === 'dark' ? '\u2600' : '\uD83C\uDF19';
+            });
+            loadTraceData();
+        });
+    </script>
+</body>
+
+</html>

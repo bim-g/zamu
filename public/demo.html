@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zamu Demo App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .live-sidebar {
+            position: sticky;
+            top: 20px;
+            align-self: start;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .live-sidebar {
+                position: static;
+                max-height: none;
+            }
+        }
+
+        .demo-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .sidebar-card {
+            padding: 15px;
+        }
+
+        .demo-card h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .demo-section {
+            margin-bottom: 25px;
+        }
+
+        .demo-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .demo-section h3 {
+            font-size: 14px;
+            color: #667eea;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            padding: 10px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+
+        .button-danger {
+            background: #dc3545;
+        }
+
+        .button-danger:hover {
+            background: #c82333;
+        }
+
+        .button-success {
+            background: #28a745;
+        }
+
+        .button-success:hover {
+            background: #218838;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .status-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #1976d2;
+        }
+
+        .status-success {
+            background: #e8f5e9;
+            color: #388e3c;
+            border-left: 4px solid #388e3c;
+        }
+
+        .status-error {
+            background: #ffebee;
+            color: #d32f2f;
+            border-left: 4px solid #d32f2f;
+        }
+
+        .trace-id {
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 12px;
+            word-break: break-all;
+            padding: 8px 10px;
+            background: #f5f5f5;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .info-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .info-banner strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .quick-action-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .quick-action-buttons button {
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .links {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+            flex-wrap: wrap;
+        }
+
+        .links a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+
+        /* === CORE WEB VITALS === */
+        .vitals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .vital-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            border-left: 4px solid #6c757d;
+            transition: border-color 0.3s;
+        }
+
+        .vital-item.vital-good {
+            border-left-color: #198754;
+        }
+
+        .vital-item.vital-needs-improvement {
+            border-left-color: #ffc107;
+        }
+
+        .vital-item.vital-poor {
+            border-left-color: #dc3545;
+        }
+
+        .vital-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .vital-full-name {
+            font-size: 10px;
+            color: #888;
+            margin-top: 2px;
+        }
+
+        .vital-value {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 6px 0;
+            font-family: 'Monaco', 'Menlo', monospace;
+            color: #333;
+        }
+
+        .vital-rating {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        .vital-thresholds {
+            font-size: 9px;
+            color: #aaa;
+            margin-top: 4px;
+        }
+
+        /* === LIVE EVENT FEED === */
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .card-header h2 {
+            margin-bottom: 0;
+        }
+
+        .feed-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .feed-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 1.5s infinite;
+        }
+
+        .feed-indicator.feed-paused {
+            background: #ffc107;
+            animation: none;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .event-feed {
+            max-height: 420px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 11px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+
+        .feed-empty {
+            padding: 30px;
+            text-align: center;
+            color: #aaa;
+            font-family: inherit;
+        }
+
+        .feed-item {
+            padding: 6px 10px;
+            border-bottom: 1px solid #f0f0f0;
+            animation: feedSlideIn 0.2s ease-out;
+        }
+
+        .feed-item:hover {
+            background: #f5f5f5;
+        }
+
+        @keyframes feedSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .feed-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .feed-type-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .feed-badge-error {
+            background: #dc3545;
+            color: white;
+        }
+
+        .feed-badge-network {
+            background: #0d6efd;
+            color: white;
+        }
+
+        .feed-badge-performance {
+            background: #6f42c1;
+            color: white;
+        }
+
+        .feed-badge-interaction {
+            background: #198754;
+            color: white;
+        }
+
+        .feed-badge-lifecycle {
+            background: #fd7e14;
+            color: white;
+        }
+
+        .feed-badge-warning {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .feed-badge-custom {
+            background: #6c757d;
+            color: white;
+        }
+
+        .feed-time {
+            color: #aaa;
+            font-size: 10px;
+        }
+
+        .feed-item-name {
+            color: #555;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .feed-duration {
+            color: #888;
+            font-size: 10px;
+        }
+
+        /* === BATCH INSPECTOR === */
+        .batch-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .batch-stat {
+            text-align: center;
+            background: #f8f9fa;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .batch-stat .stat-label {
+            display: block;
+            font-size: 10px;
+            color: #888;
+            margin-bottom: 2px;
+        }
+
+        .batch-stat .stat-value {
+            display: block;
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+            font-family: 'Monaco', monospace;
+        }
+
+        .batch-payload {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 10px;
+            margin-top: 8px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .batch-btn-group {
+            display: flex;
+            gap: 6px;
+        }
+
+        /* === NETWORK MONITOR === */
+        .network-summary {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .network-summary .net-errors {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .table-responsive {
+            overflow-x: auto;
+            border: 1px solid #eee;
+            border-radius: 6px;
+        }
+
+        .network-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .network-table th {
+            background: #f8f9fa;
+            padding: 8px 10px;
+            text-align: left;
+            font-weight: 600;
+            color: #555;
+            border-bottom: 2px solid #eee;
+            white-space: nowrap;
+        }
+
+        .network-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid #f0f0f0;
+            white-space: nowrap;
+        }
+
+        .network-table tr:hover {
+            background: #f9f9f9;
+        }
+
+        .network-table tr.row-error {
+            background: #fff5f5;
+        }
+
+        .network-table tr.row-error:hover {
+            background: #ffecec;
+        }
+
+        .method-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            background: #667eea;
+            color: white;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .status-ok {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-warn {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-err {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .url-cell {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 11px;
+        }
+
+        .network-empty td {
+            text-align: center;
+            color: #aaa;
+            padding: 20px;
+        }
+
+        /* === ERROR CONSOLE === */
+        .error-summary {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .error-summary span:first-child {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .error-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #f8d7da;
+            border-radius: 6px;
+        }
+
+        .error-empty {
+            padding: 20px;
+            text-align: center;
+            color: #aaa;
+            font-size: 13px;
+        }
+
+        .error-entry {
+            padding: 10px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+        }
+
+        .error-entry:hover {
+            background: #fff8f8;
+        }
+
+        .error-entry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .error-type-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: 700;
+            background: #dc3545;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .error-time {
+            color: #aaa;
+            font-size: 11px;
+        }
+
+        .error-message-text {
+            font-size: 12px;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .error-detail {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .error-stack,
+        .error-meta {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 4px;
+        }
+
+        /* === SESSION INFO === */
+        .session-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px;
+        }
+
+        .session-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .session-label {
+            color: #888;
+            font-weight: 600;
+        }
+
+        .session-value {
+            color: #333;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 11px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Zamu Monitoring Demo</h1>
+            <p>Real-time application monitoring and distributed tracing in action</p>
+        </div>
+
+        <!-- ==================== MAIN CONTENT (LEFT) ==================== -->
+        <div class="main-content">
+
+            <!-- Session & System Status -->
+            <div class="demo-card">
+                <h2>Current Session</h2>
+                <div class="info-banner">
+                    <strong>Monitoring Active</strong>
+                    Every interaction on this page is automatically captured: clicks, network requests, errors,
+                    performance metrics, and console output.
+                </div>
+                <div class="trace-id">
+                    <strong>Trace ID:</strong> <span id="trace-id-display">-</span>
+                </div>
+                <div id="system-status"></div>
+                <div class="quick-action-buttons">
+                    <button class="button-success" onclick="openDashboardWithTrace()">View This Trace in
+                        Dashboard</button>
+                    <button class="button-success" onclick="openDashboard()">View All Traces</button>
+                </div>
+            </div>
+
+            <!-- Session Info -->
+            <div class="demo-card" id="session-info-card">
+                <h2>Session Info</h2>
+                <div class="session-grid" id="session-grid">
+                    <div class="session-item">
+                        <span class="session-label">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Core Web Vitals -->
+            <div class="demo-card" id="web-vitals-card">
+                <h2>Core Web Vitals</h2>
+                <div class="vitals-grid" id="vitals-grid">
+                    <div class="vital-item" id="vital-fcp">
+                        <div class="vital-name">FCP</div>
+                        <div class="vital-full-name">First Contentful Paint</div>
+                        <div class="vital-value" id="vital-fcp-value">--</div>
+                        <div class="vital-rating" id="vital-fcp-rating">Measuring...</div>
+                        <div class="vital-thresholds">Good: &lt;1.8s | Poor: &gt;3s</div>
+                    </div>
+                    <div class="vital-item" id="vital-lcp">
+                        <div class="vital-name">LCP</div>
+                        <div class="vital-full-name">Largest Contentful Paint</div>
+                        <div class="vital-value" id="vital-lcp-value">--</div>
+                        <div class="vital-rating" id="vital-lcp-rating">Measuring...</div>
+                        <div class="vital-thresholds">Good: &lt;2.5s | Poor: &gt;4s</div>
+                    </div>
+                    <div class="vital-item" id="vital-ttfb">
+                        <div class="vital-name">TTFB</div>
+                        <div class="vital-full-name">Time to First Byte</div>
+                        <div class="vital-value" id="vital-ttfb-value">--</div>
+                        <div class="vital-rating" id="vital-ttfb-rating">Measuring...</div>
+                        <div class="vital-thresholds">Good: &lt;800ms | Poor: &gt;1.8s</div>
+                    </div>
+                    <div class="vital-item" id="vital-cls">
+                        <div class="vital-name">CLS</div>
+                        <div class="vital-full-name">Cumulative Layout Shift</div>
+                        <div class="vital-value" id="vital-cls-value">--</div>
+                        <div class="vital-rating" id="vital-cls-rating">Measuring...</div>
+                        <div class="vital-thresholds">Good: &lt;0.1 | Poor: &gt;0.25</div>
+                    </div>
+                    <div class="vital-item" id="vital-inp">
+                        <div class="vital-name">INP</div>
+                        <div class="vital-full-name">Interaction to Next Paint</div>
+                        <div class="vital-value" id="vital-inp-value">--</div>
+                        <div class="vital-rating" id="vital-inp-rating">Measuring...</div>
+                        <div class="vital-thresholds">Good: &lt;200ms | Poor: &gt;500ms</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Interactions -->
+            <div class="demo-card">
+                <h2>User Interactions (Auto-Tracked)</h2>
+                <div class="demo-section">
+                    <h3>Button Clicks</h3>
+                    <div class="button-group">
+                        <button onclick="trackEvent('click_demo')">Demo Click</button>
+                        <button onclick="trackEvent('action_button')">Action Button</button>
+                        <button class="button-success" onclick="trackEvent('success_action')">Success Action</button>
+                        <button class="button-danger" onclick="trackEvent('danger_action')">Danger Action</button>
+                    </div>
+                    <div id="click-status"></div>
+                </div>
+                <div class="demo-section">
+                    <h3>Form Submission (Auto-Tracked)</h3>
+                    <form onsubmit="handleFormSubmit(event)">
+                        <input type="text" placeholder="Enter your name" required>
+                        <input type="email" placeholder="Enter your email" required>
+                        <textarea placeholder="Enter a message" rows="3"></textarea>
+                        <button type="submit">Submit Form</button>
+                    </form>
+                    <div id="form-status"></div>
+                </div>
+            </div>
+
+            <!-- API Requests -->
+            <div class="demo-card">
+                <h2>API Requests (Auto-Tracked)</h2>
+                <div class="demo-section">
+                    <h3>Health Check</h3>
+                    <button onclick="makeApiCall('/backend/index.php/health', 'Health Check')">Check API Health</button>
+                    <div id="api-status"></div>
+                </div>
+                <div class="demo-section">
+                    <h3>Fetch Metrics</h3>
+                    <button onclick="makeApiCall('/backend/index.php/metrics', 'Fetch Metrics')">Get System
+                        Metrics</button>
+                    <div id="metrics-status"></div>
+                </div>
+                <div class="demo-section">
+                    <h3>Fetch Recent Traces</h3>
+                    <button onclick="makeApiCall('/backend/index.php/traces?limit=5', 'Fetch Traces')">Get Recent
+                        Traces</button>
+                    <div id="traces-status"></div>
+                </div>
+            </div>
+
+            <!-- Error Handling -->
+            <div class="demo-card">
+                <h2>Error Handling (Auto-Tracked)</h2>
+                <div class="demo-section">
+                    <h3>Trigger Errors</h3>
+                    <div class="button-group">
+                        <button class="button-danger" onclick="triggerJsError()">JavaScript Error</button>
+                        <button class="button-danger" onclick="triggerNetworkError()">Network Error</button>
+                        <button class="button-danger" onclick="recordCustomError()">Custom Error</button>
+                        <button class="button-danger" onclick="triggerConsoleError()">Console Error</button>
+                    </div>
+                    <div id="error-status"></div>
+                </div>
+            </div>
+
+            <!-- Error Console (Persistent) -->
+            <div class="demo-card" id="error-console-card">
+                <h2>Error Console</h2>
+                <div class="error-summary">
+                    <span id="error-total">0 errors</span>
+                    <button class="btn-sm" onclick="clearErrorConsole()">Clear</button>
+                </div>
+                <div class="error-list" id="error-list">
+                    <div class="error-empty">No errors captured yet. Try triggering one above!</div>
+                </div>
+            </div>
+
+            <!-- Network Monitor -->
+            <div class="demo-card" id="network-monitor-card">
+                <h2>Network Monitor</h2>
+                <div class="network-summary">
+                    <span id="network-total">0 requests</span>
+                    <span class="net-errors" id="network-errors">0 errors</span>
+                    <button class="btn-sm" onclick="clearNetworkLog()">Clear</button>
+                </div>
+                <div class="table-responsive">
+                    <table class="network-table" id="network-table">
+                        <thead>
+                            <tr>
+                                <th>Method</th>
+                                <th>URL</th>
+                                <th>Status</th>
+                                <th>Duration</th>
+                                <th>Time</th>
+                            </tr>
+                        </thead>
+                        <tbody id="network-tbody">
+                            <tr class="network-empty">
+                                <td colspan="5">No network requests captured yet</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Custom Events -->
+            <div class="demo-card">
+                <h2>Custom Events</h2>
+                <div class="demo-section">
+                    <h3>Record Custom Event</h3>
+                    <input type="text" id="event-name" placeholder="Event name (e.g., 'video_played')"
+                        value="custom_event">
+                    <input type="text" id="event-description" placeholder="Event description" value="Test event">
+                    <button onclick="recordCustomEvent()">Record Event</button>
+                    <div id="custom-event-status"></div>
+                </div>
+                <div class="demo-section">
+                    <h3>Performance Timing</h3>
+                    <button onclick="recordPerformanceTiming()">Record Timing</button>
+                    <div id="timing-status"></div>
+                </div>
+            </div>
+
+            <!-- Trace Management -->
+            <div class="demo-card">
+                <h2>Trace Management</h2>
+                <div class="demo-section">
+                    <h3>Flush Pending Traces</h3>
+                    <p style="margin-bottom: 8px; color: #666; font-size: 13px;">
+                        Send all pending traces to the server immediately.
+                    </p>
+                    <button onclick="flushTraces()">Flush All Traces</button>
+                    <div id="flush-status"></div>
+                </div>
+                <div class="demo-section">
+                    <h3>View Dashboard</h3>
+                    <button class="button-success" onclick="openDashboard()">Open Dashboard</button>
+                </div>
+            </div>
+
+            <!-- Backend Trace Demo -->
+            <div class="demo-card">
+                <h2>Backend Trace (PHP SDK)</h2>
+                <div class="demo-section">
+                    <h3>Generate a Backend Trace</h3>
+                    <p style="margin-bottom: 8px; color: #666; font-size: 13px;">
+                        Creates a real backend trace using the PHP Zamu SDK with database queries, API calls, events,
+                        and errors.
+                        View the result in the trace detail page.
+                    </p>
+                    <button onclick="generateBackendTrace()">Generate Backend Trace</button>
+                    <div id="backend-trace-status"></div>
+                </div>
+            </div>
+
+            <!-- Docs & Links -->
+            <div class="demo-card">
+                <h2>Documentation & Links</h2>
+                <div class="links">
+                    <a href="/docs/README.md" target="_blank">Read Me</a>
+                    <a href="/docs/EXAMPLES.md" target="_blank">Examples</a>
+                    <a href="/public/dashboard.html" target="_blank">Dashboard</a>
+                    <a href="/backend/index.php/health" target="_blank">API Health</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== SIDEBAR (RIGHT) ==================== -->
+        <div class="live-sidebar">
+
+            <!-- Live Event Feed -->
+            <div class="demo-card sidebar-card" id="live-feed-card">
+                <div class="card-header">
+                    <h2>Live Event Feed</h2>
+                    <div class="feed-controls">
+                        <span class="feed-indicator" id="feed-indicator"></span>
+                        <span id="feed-count">0 events</span>
+                        <button class="btn-sm" onclick="clearEventFeed()">Clear</button>
+                        <button class="btn-sm" id="feed-pause-btn" onclick="toggleFeedPause()">Pause</button>
+                    </div>
+                </div>
+                <div class="event-feed" id="event-feed">
+                    <div class="feed-empty">Waiting for events...</div>
+                </div>
+            </div>
+
+            <!-- Batch Inspector -->
+            <div class="demo-card sidebar-card" id="batch-inspector-card">
+                <h2>Batch Inspector</h2>
+                <div class="batch-stats">
+                    <div class="batch-stat">
+                        <span class="stat-label">In Batch</span>
+                        <span class="stat-value" id="batch-count">0</span>
+                    </div>
+                    <div class="batch-stat">
+                        <span class="stat-label">Total Sent</span>
+                        <span class="stat-value" id="total-sent">0</span>
+                    </div>
+                    <div class="batch-stat">
+                        <span class="stat-label">Last Flush</span>
+                        <span class="stat-value" id="last-flush-time" style="font-size:11px;">--</span>
+                    </div>
+                </div>
+                <div class="batch-btn-group">
+                    <button class="btn-sm" onclick="inspectBatchPayload()">Inspect Payload</button>
+                    <button class="btn-sm button-success" onclick="Zamu.flush()">Force Flush</button>
+                </div>
+                <pre class="batch-payload" id="batch-payload" style="display:none;"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load Zamu tracing library -->
+    <script src="/frontend/trace.js"></script>
+    <script>
+        // ========================
+        // Initialize Zamu
+        // ========================
+        Zamu.init({
+            collectUrl: '/backend/index.php/trace-collector',
+            appId: 'demo_app',
+            environment: 'development',
+            enableAutoCapture: true,
+            enableErrors: true,
+            enablePerformance: true,
+            enableConsoleCapture: true,
+            enableLifecycleTracking: true,
+            enableWebVitals: true
+        });
+
+        document.getElementById('trace-id-display').textContent = Zamu.getTraceId();
+
+        // ========================
+        // Live Event Feed
+        // ========================
+        let feedPaused = false;
+        let feedEventCount = 0;
+        const MAX_FEED_ITEMS = 200;
+
+        function initLiveFeed() {
+            Zamu.on('event', (event) => {
+                if (feedPaused) return;
+                feedEventCount++;
+                document.getElementById('feed-count').textContent = feedEventCount + ' events';
+                appendFeedItem(event);
+            });
+        }
+
+        function appendFeedItem(event) {
+            const feed = document.getElementById('event-feed');
+            const empty = feed.querySelector('.feed-empty');
+            if (empty) empty.remove();
+
+            const item = document.createElement('div');
+            const category = getEventCategory(event.type);
+            item.className = 'feed-item feed-item-' + category;
+
+            const time = new Date(event.timestamp).toLocaleTimeString('en-US', {
+                hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+
+            const durationStr = (event.duration_ms && event.type !== 'session_context' && event.type !== 'lifecycle')
+                ? ' <span class="feed-duration">' + Math.round(event.duration_ms) + 'ms</span>' : '';
+
+            item.innerHTML =
+                '<div class="feed-item-header">' +
+                '<span class="feed-type-badge feed-badge-' + category + '">' + event.type + '</span>' +
+                '<span class="feed-time">' + time + '</span>' +
+                '</div>' +
+                '<div class="feed-item-name">' + escapeHtml(event.name || '') + durationStr + '</div>';
+
+            feed.insertBefore(item, feed.firstChild);
+
+            while (feed.children.length > MAX_FEED_ITEMS) {
+                feed.removeChild(feed.lastChild);
+            }
+        }
+
+        function getEventCategory(type) {
+            if (['error', 'fetch_error', 'xhr_error', 'unhandled_rejection', 'console_error'].includes(type)) return 'error';
+            if (['fetch', 'xhr', 'resource'].includes(type)) return 'network';
+            if (['web_vital', 'performance_long_task', 'timing'].includes(type)) return 'performance';
+            if (['click', 'form_submit'].includes(type)) return 'interaction';
+            if (['lifecycle', 'session_context'].includes(type)) return 'lifecycle';
+            if (['console_warn'].includes(type)) return 'warning';
+            return 'custom';
+        }
+
+        function clearEventFeed() {
+            document.getElementById('event-feed').innerHTML = '<div class="feed-empty">Feed cleared. Waiting for events...</div>';
+            feedEventCount = 0;
+            document.getElementById('feed-count').textContent = '0 events';
+        }
+
+        function toggleFeedPause() {
+            feedPaused = !feedPaused;
+            document.getElementById('feed-pause-btn').textContent = feedPaused ? 'Resume' : 'Pause';
+            document.getElementById('feed-indicator').className =
+                'feed-indicator ' + (feedPaused ? 'feed-paused' : '');
+        }
+
+        // ========================
+        // Batch Inspector
+        // ========================
+        function initBatchInspector() {
+            setInterval(() => {
+                document.getElementById('batch-count').textContent = Zamu.getBatchSize();
+            }, 500);
+
+            Zamu.on('flush', (data) => {
+                document.getElementById('batch-count').textContent = '0';
+                document.getElementById('total-sent').textContent = data.totalSent;
+                document.getElementById('last-flush-time').textContent =
+                    new Date(data.time).toLocaleTimeString('en-US', { hour12: false });
+            });
+        }
+
+        function inspectBatchPayload() {
+            const payloadEl = document.getElementById('batch-payload');
+            const contents = Zamu.getBatchContents();
+
+            if (payloadEl.style.display !== 'none') {
+                payloadEl.style.display = 'none';
+                return;
+            }
+
+            if (contents.length === 0) {
+                payloadEl.textContent = '(Batch is empty - events have been flushed)';
+            } else {
+                payloadEl.textContent = JSON.stringify(contents, null, 2);
+            }
+            payloadEl.style.display = 'block';
+        }
+
+        // ========================
+        // Core Web Vitals Panel
+        // ========================
+        function rateFCP(ms) { return ms <= 1800 ? 'good' : ms <= 3000 ? 'needs-improvement' : 'poor'; }
+        function rateLCP(ms) { return ms <= 2500 ? 'good' : ms <= 4000 ? 'needs-improvement' : 'poor'; }
+        function rateTTFB(ms) { return ms <= 800 ? 'good' : ms <= 1800 ? 'needs-improvement' : 'poor'; }
+        function rateCLS(val) { return val <= 0.1 ? 'good' : val <= 0.25 ? 'needs-improvement' : 'poor'; }
+        function rateINP(ms) { return ms <= 200 ? 'good' : ms <= 500 ? 'needs-improvement' : 'poor'; }
+
+        function initWebVitalsPanel() {
+            Zamu.on('event', (event) => {
+                if (event.type !== 'web_vital') return;
+                updateVitalDisplay(event.metadata.metric, event.metadata.value, event.metadata.rating);
+            });
+
+            // Poll for metrics that may have fired before listener was ready
+            setTimeout(() => {
+                const vitals = Zamu.getWebVitals();
+                const ratingFns = { fcp: rateFCP, lcp: rateLCP, ttfb: rateTTFB, cls: rateCLS, inp: rateINP };
+                for (const [metric, value] of Object.entries(vitals)) {
+                    if (value !== null && value !== undefined) {
+                        const valueEl = document.getElementById('vital-' + metric + '-value');
+                        if (valueEl && valueEl.textContent === '--') {
+                            const rating = ratingFns[metric] ? ratingFns[metric](value) : 'good';
+                            updateVitalDisplay(metric, value, rating);
+                        }
+                    }
+                }
+            }, 2000);
+        }
+
+        function updateVitalDisplay(metric, value, rating) {
+            const valueEl = document.getElementById('vital-' + metric + '-value');
+            const ratingEl = document.getElementById('vital-' + metric + '-rating');
+            const itemEl = document.getElementById('vital-' + metric);
+            if (!valueEl) return;
+
+            if (metric === 'cls') {
+                valueEl.textContent = value.toFixed(3);
+            } else {
+                valueEl.textContent = value >= 1000 ? (value / 1000).toFixed(2) + 's' : Math.round(value) + 'ms';
+            }
+
+            itemEl.className = 'vital-item vital-' + rating;
+            const ratingColors = { 'good': '#198754', 'needs-improvement': '#ffc107', 'poor': '#dc3545' };
+            ratingEl.textContent = rating.replace(/-/g, ' ');
+            ratingEl.style.background = (ratingColors[rating] || '#6c757d') + '22';
+            ratingEl.style.color = ratingColors[rating] || '#6c757d';
+        }
+
+        // ========================
+        // Network Monitor
+        // ========================
+        let networkRequests = [];
+
+        function initNetworkMonitor() {
+            Zamu.on('event', (event) => {
+                if (!['fetch', 'fetch_error', 'xhr', 'xhr_error'].includes(event.type)) return;
+
+                const req = {
+                    method: event.metadata?.method || 'GET',
+                    url: event.metadata?.url || event.name || '',
+                    status: event.metadata?.status || event.status || '--',
+                    duration: event.duration_ms || 0,
+                    time: new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false }),
+                    isError: event.type.includes('error') || (event.metadata?.status && event.metadata.status >= 400)
+                };
+
+                networkRequests.unshift(req);
+                if (networkRequests.length > 100) networkRequests.pop();
+                renderNetworkTable();
+            });
+        }
+
+        function renderNetworkTable() {
+            const tbody = document.getElementById('network-tbody');
+            const errorCount = networkRequests.filter(r => r.isError).length;
+            document.getElementById('network-total').textContent = networkRequests.length + ' requests';
+            document.getElementById('network-errors').textContent = errorCount + ' errors';
+
+            if (networkRequests.length === 0) {
+                tbody.innerHTML = '<tr class="network-empty"><td colspan="5">No network requests captured yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = networkRequests.slice(0, 50).map(req => {
+                const statusClass = req.isError ? 'status-err' :
+                    (req.status >= 200 && req.status < 300 ? 'status-ok' : 'status-warn');
+                const shortUrl = req.url.length > 50 ? '...' + req.url.slice(-47) : req.url;
+                return '<tr class="' + (req.isError ? 'row-error' : '') + '">' +
+                    '<td><span class="method-badge">' + req.method + '</span></td>' +
+                    '<td class="url-cell" title="' + escapeHtml(req.url) + '">' + escapeHtml(shortUrl) + '</td>' +
+                    '<td><span class="status-badge ' + statusClass + '">' + req.status + '</span></td>' +
+                    '<td>' + req.duration.toFixed(0) + 'ms</td>' +
+                    '<td>' + req.time + '</td>' +
+                    '</tr>';
+            }).join('');
+        }
+
+        function clearNetworkLog() {
+            networkRequests = [];
+            renderNetworkTable();
+        }
+
+        // ========================
+        // Error Console
+        // ========================
+        let capturedErrors = [];
+
+        function initErrorConsole() {
+            Zamu.on('event', (event) => {
+                if (!['error', 'fetch_error', 'xhr_error', 'unhandled_rejection', 'console_error'].includes(event.type)) return;
+
+                capturedErrors.unshift({
+                    type: event.type,
+                    message: event.error_message || event.metadata?.message || event.name,
+                    stack: event.error_stack || null,
+                    time: new Date(event.timestamp).toLocaleTimeString('en-US', { hour12: false }),
+                    metadata: event.metadata
+                });
+
+                if (capturedErrors.length > 100) capturedErrors.pop();
+                renderErrorConsole();
+            });
+        }
+
+        function renderErrorConsole() {
+            const list = document.getElementById('error-list');
+            document.getElementById('error-total').textContent = capturedErrors.length + ' errors';
+
+            if (capturedErrors.length === 0) {
+                list.innerHTML = '<div class="error-empty">No errors captured yet. Try triggering one above!</div>';
+                return;
+            }
+
+            list.innerHTML = capturedErrors.map((err, i) =>
+                '<div class="error-entry" onclick="toggleErrorDetail(' + i + ')">' +
+                '<div class="error-entry-header">' +
+                '<span class="error-type-badge">' + err.type + '</span>' +
+                '<span class="error-time">' + err.time + '</span>' +
+                '</div>' +
+                '<div class="error-message-text">' + escapeHtml(err.message || 'Unknown error') + '</div>' +
+                '<div class="error-detail" id="error-detail-' + i + '" style="display:none;">' +
+                (err.stack ? '<pre class="error-stack">' + escapeHtml(err.stack) + '</pre>' : '') +
+                (err.metadata ? '<pre class="error-meta">' + escapeHtml(JSON.stringify(err.metadata, null, 2)) + '</pre>' : '') +
+                '</div>' +
+                '</div>'
+            ).join('');
+        }
+
+        function toggleErrorDetail(index) {
+            const el = document.getElementById('error-detail-' + index);
+            if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function clearErrorConsole() {
+            capturedErrors = [];
+            renderErrorConsole();
+        }
+
+        // ========================
+        // Session Info
+        // ========================
+        function initSessionInfo() {
+            setTimeout(() => {
+                const ctx = Zamu.getSessionContext();
+                if (!ctx) return;
+
+                const grid = document.getElementById('session-grid');
+                const items = [
+                    ['Screen', ctx.screenWidth + 'x' + ctx.screenHeight + ' @' + ctx.devicePixelRatio + 'x'],
+                    ['Viewport', ctx.viewportWidth + 'x' + ctx.viewportHeight],
+                    ['Language', ctx.language],
+                    ['Platform', ctx.platform],
+                    ['Connection', (ctx.connectionType || 'N/A') + (ctx.connectionDownlink ? ' (' + ctx.connectionDownlink + ' Mbps)' : '')],
+                    ['Online', ctx.online ? 'Yes' : 'No'],
+                    ['Color Depth', ctx.colorDepth + '-bit'],
+                ];
+
+                if (ctx.usedJSHeapSize) {
+                    items.push(['JS Heap Used', (ctx.usedJSHeapSize / (1024 * 1024)).toFixed(1) + ' MB']);
+                }
+
+                grid.innerHTML = items.map(([label, value]) =>
+                    '<div class="session-item">' +
+                    '<span class="session-label">' + label + '</span>' +
+                    '<span class="session-value">' + value + '</span>' +
+                    '</div>'
+                ).join('');
+            }, 500);
+        }
+
+        // ========================
+        // Utility
+        // ========================
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ========================
+        // System Health
+        // ========================
+        async function checkSystemHealth() {
+            try {
+                const response = await fetch('/backend/index.php/health');
+                const data = await response.json();
+
+                const statusDiv = document.getElementById('system-status');
+                statusDiv.className = 'status status-success';
+                statusDiv.innerHTML =
+                    'System: <strong>' + data.status + '</strong> | ' +
+                    'Version: ' + data.version + ' | ' +
+                    'Time: ' + new Date(data.timestamp).toLocaleString();
+            } catch (error) {
+                const statusDiv = document.getElementById('system-status');
+                statusDiv.className = 'status status-error';
+                statusDiv.textContent = 'Failed to connect to Zamu backend. Make sure it\'s running on http://localhost:8000';
+            }
+        }
+
+        // ========================
+        // Existing Demo Actions
+        // ========================
+        function trackEvent(eventName) {
+            Zamu.recordEvent('button_click', eventName, {
+                timestamp: new Date().toISOString()
+            });
+
+            const statusDiv = document.getElementById('click-status');
+            statusDiv.className = 'status status-success';
+            statusDiv.textContent = 'Event recorded: "' + eventName + '"';
+        }
+
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const formData = {
+                name: e.target.elements[0].value,
+                email: e.target.elements[1].value,
+                message: e.target.elements[2].value
+            };
+
+            Zamu.recordEvent('form_submit', 'demo_form', formData);
+
+            const statusDiv = document.getElementById('form-status');
+            statusDiv.className = 'status status-success';
+            statusDiv.textContent = 'Form submitted and tracked!';
+            e.target.reset();
+        }
+
+        async function makeApiCall(endpoint, description) {
+            try {
+                const response = await fetch(endpoint);
+                const data = await response.json();
+
+                const key = endpoint.includes('health') ? 'api' : endpoint.includes('metrics') ? 'metrics' : 'traces';
+                const statusDiv = document.getElementById(key + '-status');
+                statusDiv.className = 'status status-success';
+                statusDiv.innerHTML = description + ' successful<br>' +
+                    '<code style="font-size: 11px;">' + JSON.stringify(data).substring(0, 200) + '...</code>';
+            } catch (error) {
+                const key = endpoint.includes('health') ? 'api' : endpoint.includes('metrics') ? 'metrics' : 'traces';
+                const statusDiv = document.getElementById(key + '-status');
+                statusDiv.className = 'status status-error';
+                statusDiv.textContent = description + ' failed: ' + error.message;
+            }
+        }
+
+        function triggerJsError() {
+            try {
+                throw new Error('Intentional demo error');
+            } catch (error) {
+                Zamu.recordError('Demo error: ' + error.message, error.stack);
+                const statusDiv = document.getElementById('error-status');
+                statusDiv.className = 'status status-error';
+                statusDiv.textContent = 'Error recorded: ' + error.message;
+            }
+        }
+
+        async function triggerNetworkError() {
+            try {
+                await fetch('http://invalid-url-that-does-not-exist.local/api');
+            } catch (error) {
+                const statusDiv = document.getElementById('error-status');
+                statusDiv.className = 'status status-error';
+                statusDiv.textContent = 'Network error recorded: ' + error.message;
+            }
+        }
+
+        function recordCustomError() {
+            Zamu.recordError('Custom demo error', 'This is a manually recorded error for testing');
+            const statusDiv = document.getElementById('error-status');
+            statusDiv.className = 'status status-error';
+            statusDiv.textContent = 'Custom error recorded';
+        }
+
+        function triggerConsoleError() {
+            console.error('Demo console.error - this is captured by Zamu');
+            const statusDiv = document.getElementById('error-status');
+            statusDiv.className = 'status status-error';
+            statusDiv.textContent = 'Console error captured';
+        }
+
+        function recordCustomEvent() {
+            const name = document.getElementById('event-name').value;
+            const description = document.getElementById('event-description').value;
+
+            Zamu.recordEvent('custom_event', name, {
+                description: description,
+                timestamp: new Date().toISOString()
+            });
+
+            const statusDiv = document.getElementById('custom-event-status');
+            statusDiv.className = 'status status-success';
+            statusDiv.textContent = 'Custom event recorded: "' + name + '"';
+        }
+
+        function recordPerformanceTiming() {
+            const startTime = performance.now();
+            for (let i = 0; i < 1000000; i++) { Math.sqrt(i); }
+            const duration = performance.now() - startTime;
+
+            Zamu.recordTiming('demo_computation', duration, {
+                description: 'Simulated computational work'
+            });
+
+            const statusDiv = document.getElementById('timing-status');
+            statusDiv.className = 'status status-success';
+            statusDiv.textContent = 'Timing recorded: ' + duration.toFixed(2) + 'ms';
+        }
+
+        async function flushTraces() {
+            const statusDiv = document.getElementById('flush-status');
+            statusDiv.className = 'status status-info';
+            statusDiv.textContent = 'Flushing traces...';
+            await Zamu.flush();
+            statusDiv.className = 'status status-success';
+            statusDiv.textContent = 'All pending traces sent to server';
+        }
+
+        async function generateBackendTrace() {
+            const statusDiv = document.getElementById('backend-trace-status');
+            statusDiv.className = 'status status-info';
+            statusDiv.textContent = 'Generating backend trace...';
+
+            try {
+                const resp = await fetch('/backend/index.php/demo-trace', { method: 'POST' });
+                const data = await resp.json();
+
+                statusDiv.className = 'status status-success';
+                statusDiv.innerHTML =
+                    'Backend trace created: <strong>' + escapeHtml(data.message) + '</strong><br>' +
+                    '<span class="trace-id" style="display:inline-block;margin-top:6px;">' + escapeHtml(data.trace_id) + '</span><br>' +
+                    '<a href="/public/trace-detail.html?id=' + encodeURIComponent(data.trace_id) +
+                    '" target="_blank" style="color:#667eea;font-weight:600;">View trace detail (queries + API calls)</a>';
+            } catch (error) {
+                statusDiv.className = 'status status-error';
+                statusDiv.textContent = 'Failed: ' + error.message;
+            }
+        }
+
+        function openDashboard() {
+            window.open('/public/dashboard.html', '_blank');
+        }
+
+        function openDashboardWithTrace() {
+            const traceId = Zamu.getTraceId();
+            window.open('/public/dashboard.html#trace=' + traceId, '_blank');
+        }
+
+        // ========================
+        // Initialize All Panels
+        // ========================
+        initLiveFeed();
+        initWebVitalsPanel();
+        initNetworkMonitor();
+        initErrorConsole();
+        initSessionInfo();
+        initBatchInspector();
+
+        window.addEventListener('load', checkSystemHealth);
+    </script>
+</body>
+
+</html>

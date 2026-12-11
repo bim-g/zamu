@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zamu Monitoring - Welcome</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        body {
+            min-height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 50px 40px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+            border-color: #667eea;
+        }
+
+        .card-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        .card h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .card p {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .features {
+            margin-top: 50px;
+            border-top: 1px solid #e9ecef;
+            padding-top: 40px;
+        }
+
+        .features h2 {
+            font-size: 28px;
+            margin-bottom: 30px;
+            color: #333;
+            text-align: center;
+        }
+
+        .feature-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            font-size: 14px;
+            color: #555;
+        }
+
+        .feature-item:before {
+            content: "✓";
+            color: #28a745;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .quick-links {
+            background: #f0f2f5;
+            border-radius: 10px;
+            padding: 30px;
+            margin-top: 40px;
+        }
+
+        .quick-links h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .link {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 15px;
+            text-decoration: none;
+            color: #667eea;
+            font-weight: 600;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .link:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            padding: 30px 40px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .status {
+            background: #e8f5e9;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #1b5e20;
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 40px 20px;
+            }
+
+            .header h1 {
+                font-size: 32px;
+            }
+
+            .content {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Zamu Monitoring</h1>
+            <p>Lightweight, Self-Hosted Observability</p>
+        </div>
+
+        <div class="content">
+            <div class="status">
+                ✓ System is running and ready to use!
+            </div>
+
+            <div class="grid">
+                <a href="/public/dashboard.html" class="card">
+                    <div class="card-icon">📊</div>
+                    <h3>Dashboard</h3>
+                    <p>View and analyze all collected traces in real-time</p>
+                </a>
+
+                <a href="/public/demo.html" class="card">
+                    <div class="card-icon">🎮</div>
+                    <h3>Demo App</h3>
+                    <p>Try the interactive demo and test the system</p>
+                </a>
+
+                <a href="/docs/README.md" class="card">
+                    <div class="card-icon">📖</div>
+                    <h3>Documentation</h3>
+                    <p>Complete API reference and setup guides</p>
+                </a>
+
+                <a href="/docs/EXAMPLES.md" class="card">
+                    <div class="card-icon">💡</div>
+                    <h3>Code Examples</h3>
+                    <p>Real-world usage examples for frontend and backend</p>
+                </a>
+
+                <a href="/public/example-js.html" class="card">
+                    <div class="card-icon">🌐</div>
+                    <h3>JS Example</h3>
+                    <p>JavaScript SDK integration reference with live examples</p>
+                </a>
+
+                <a href="/public/example-php.php" class="card">
+                    <div class="card-icon">🐘</div>
+                    <h3>PHP Example</h3>
+                    <p>PHP Tracer integration reference with live examples</p>
+                </a>
+
+                <a href="/QUICKSTART.md" class="card">
+                    <div class="card-icon">⚡</div>
+                    <h3>Quick Start</h3>
+                    <p>Get up and running in 5 minutes</p>
+                </a>
+
+                <a href="/backend/index.php/health" class="card">
+                    <div class="card-icon">🔧</div>
+                    <h3>API Health</h3>
+                    <p>Check backend API status and version</p>
+                </a>
+            </div>
+
+            <div class="features">
+                <h2>Key Features</h2>
+
+                <div class="feature-list">
+                    <div class="feature-item">Frontend interaction tracking</div>
+                    <div class="feature-item">Backend instrumentation</div>
+                    <div class="feature-item">Database query monitoring</div>
+                    <div class="feature-item">API call tracing</div>
+                    <div class="feature-item">Error tracking</div>
+                    <div class="feature-item">Performance metrics</div>
+                    <div class="feature-item">Distributed tracing</div>
+                    <div class="feature-item">SQLite storage</div>
+                    <div class="feature-item">No external dependencies</div>
+                    <div class="feature-item">JSON/CSV export</div>
+                    <div class="feature-item">Auto-cleanup policies</div>
+                    <div class="feature-item">Full-text search</div>
+                </div>
+
+                <div class="quick-links">
+                    <h3>📚 Quick Links</h3>
+                    <div class="links-grid">
+                        <a href="/public/dashboard.html" class="link">📊 View Dashboard</a>
+                        <a href="/public/demo.html" class="link">🎮 Try Demo</a>
+                        <a href="/QUICKSTART.md" class="link">⚡ Quick Start</a>
+                        <a href="/docs/README.md" class="link">📖 API Docs</a>
+                        <a href="/docs/EXAMPLES.md" class="link">💡 Examples</a>
+                        <a href="/public/example-js.html" class="link">🌐 JS Example</a>
+                        <a href="/public/example-php.php" class="link">🐘 PHP Example</a>
+                        <a href="/backend/index.php/health" class="link">🔧 API Status</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p><strong>Zamu Monitoring v1.0.0</strong> — Lightweight, Self-Hosted Observability</p>
+            <p style="margin-top: 10px; opacity: 0.7;">Running on PHP {{ PHP_VERSION }} | Database: SQLite</p>
+        </div>
+    </div>
+
+    <script src="/frontend/trace.js"></script>
+    <script>
+        Zamu.init({
+            collectUrl: '/backend/index.php/trace-collector',
+            environment: 'development',
+            enableAutoCapture: true,
+            enableErrors: true,
+            enablePerformance: true,
+            enableLifecycleTracking: true,
+            enableWebVitals: true
+        });
+
+        // Simple auto-redirect for markdown files
+        document.querySelectorAll('a[href$=".md"]').forEach(link => {
+            link.addEventListener('click', (e) => {
+                // Browser will handle markdown files naturally or show them as text
+                // No need to prevent default
+            });
+        });
+    </script>
+</body>
+
+</html>

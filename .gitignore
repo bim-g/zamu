@@ -1,0 +1,13 @@
+# Trace databases (created at runtime)
+/data/
+/backend/data/
+*.sqlite
+
+# Dependencies
+/vendor/
+
+# Editor settings
+/.idea/
+
+# Leftover working-directory markers from Claude sessions
+tmpclaude-*-cwd

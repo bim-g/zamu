@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JavaScript Integration Example - Zamu</title>
+    <script>
+        (function () {
+            var t = localStorage.getItem('zamu-theme') || 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+    <link rel="stylesheet" href="zamu.css">
+    <style>
+        .example-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .example-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .example-header h1 {
+            font-size: 24px;
+            margin: 0;
+        }
+
+        .example-header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .example-header-right a {
+            color: var(--accent-link);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .example-section {
+            margin-bottom: 32px;
+        }
+
+        .example-section h2 {
+            font-size: 18px;
+            color: var(--text-heading);
+            margin-bottom: 12px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .example-section h3 {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin: 16px 0 8px;
+        }
+
+        .example-section p {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            line-height: 1.6;
+        }
+
+        .example-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .example-card h4 {
+            font-size: 13px;
+            color: var(--text-heading);
+            margin-bottom: 8px;
+        }
+
+        .code-snippet {
+            background: var(--bg-inset);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 12px;
+            color: var(--text-primary);
+            overflow-x: auto;
+            white-space: pre;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .try-it {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border);
+        }
+
+        .try-it-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-tertiary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .try-btn {
+            padding: 6px 14px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .try-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .try-btn.secondary {
+            background: var(--btn-secondary);
+            color: var(--text-primary);
+        }
+
+        .try-btn.secondary:hover {
+            background: var(--btn-secondary-hover);
+        }
+
+        .try-btn.danger {
+            background: #dc2626;
+        }
+
+        .try-btn.danger:hover {
+            background: #b91c1c;
+        }
+
+        .try-result {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+
+        .try-form {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .try-form input {
+            padding: 6px 10px;
+            background: var(--bg-inset);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 12px;
+            width: 140px;
+        }
+
+        .config-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .config-table th {
+            text-align: left;
+            padding: 8px;
+            background: var(--bg-inset);
+            color: var(--text-secondary);
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .config-table td {
+            padding: 8px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .config-table code {
+            background: var(--bg-inset);
+            padding: 1px 4px;
+            border-radius: 3px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 11px;
+        }
+
+        .event-log {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .event-log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: var(--bg-inset);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .event-log-header h3 {
+            font-size: 13px;
+            color: var(--text-heading);
+            margin: 0;
+        }
+
+        .event-log-count {
+            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: 'Monaco', 'Menlo', monospace;
+        }
+
+        .event-log-body {
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 11px;
+        }
+
+        .event-log-item {
+            padding: 6px 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .event-log-item:last-child {
+            border-bottom: none;
+        }
+
+        .event-log-type {
+            font-weight: 700;
+            color: var(--accent-link);
+        }
+
+        .event-log-name {
+            color: var(--text-primary);
+            flex: 1;
+            margin-left: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .event-log-time {
+            color: var(--text-tertiary);
+            font-size: 10px;
+            flex-shrink: 0;
+        }
+
+        .event-log-empty {
+            padding: 20px;
+            text-align: center;
+            color: var(--text-tertiary);
+            font-size: 12px;
+        }
+
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="example-container">
+        <div class="example-header">
+            <h1>JavaScript Integration Example</h1>
+            <div class="example-header-right">
+                <a href="/public/dashboard.html">Dashboard</a>
+                <a href="/public/example-php.php">PHP Example</a>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
+                    <span class="theme-icon"></span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Section 1: Setup -->
+        <div class="example-section">
+            <h2>1. Setup</h2>
+            <p>Include the Zamu SDK and initialize it. Add these two lines before your closing
+                <code>&lt;/body&gt;</code> tag.</p>
+
+            <div class="example-card">
+                <h4>Include the SDK</h4>
+                <div class="code-snippet">&lt;script src="/frontend/trace.js"&gt;&lt;/script&gt;</div>
+            </div>
+
+            <div class="example-card">
+                <h4>Initialize</h4>
+                <div class="code-snippet">Zamu.init({
+                    collectUrl: '/backend/index.php/trace-collector',
+                    environment: 'production',
+                    enableAutoCapture: true, // Track clicks & form submissions
+                    enableErrors: true, // Capture JS errors
+                    enablePerformance: true, // Long tasks & resource timing
+                    enableConsoleCapture: true, // console.error & console.warn
+                    enableLifecycleTracking: true, // Page load, visibility
+                    enableWebVitals: true // FCP, LCP, CLS, INP, TTFB
+                    });</div>
+                <p style="font-size: 11px; color: var(--text-tertiary); margin: 0;">This page has Zamu initialized
+                    &mdash; all examples below generate real events.</p>
+            </div>
+        </div>
+
+        <!-- Section 2: Auto-Captured Events -->
+        <div class="example-section">
+            <h2>2. Auto-Captured Events</h2>
+            <p>Once initialized, these events are tracked automatically without any extra code.</p>
+
+            <div class="two-col">
+                <div class="example-card">
+                    <h4>Click Tracking</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Buttons and links are
+                        auto-tracked with element info, text, and source location.</p>
+                    <div class="try-it">
+                        <span class="try-it-label">Try it:</span>
+                        <button class="try-btn secondary" id="demo-click-btn">Click Me</button>
+                        <span class="try-result" id="click-result"></span>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>Form Submissions</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Form submit events
+                        capture form name, field count, and method.</p>
+                    <div class="try-it">
+                        <span class="try-it-label">Try it:</span>
+                        <form class="try-form" id="demo-form" onsubmit="handleDemoForm(event)">
+                            <input type="text" name="search" placeholder="Type something...">
+                            <button type="submit" class="try-btn secondary">Submit</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>Network Requests</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;"><code>fetch()</code>
+                        and <code>XMLHttpRequest</code> calls are intercepted automatically.</p>
+                    <div class="try-it">
+                        <span class="try-it-label">Try it:</span>
+                        <button class="try-btn secondary" onclick="demoFetch()">Make API Call</button>
+                        <span class="try-result" id="fetch-result"></span>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>Error Capture</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Unhandled errors and
+                        promise rejections are automatically captured with stack traces.</p>
+                    <div class="try-it">
+                        <span class="try-it-label">Try it:</span>
+                        <button class="try-btn danger" onclick="demoError()">Throw Error</button>
+                        <span class="try-result" id="error-result"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="example-card">
+                <h4>Also auto-captured (no interaction needed)</h4>
+                <p style="font-size: 12px; color: var(--text-secondary); margin: 0;">
+                    <strong>Web Vitals</strong> &mdash; FCP, LCP, CLS, INP, TTFB measured automatically.<br>
+                    <strong>Session Context</strong> &mdash; Screen size, viewport, language, connection type,
+                    memory.<br>
+                    <strong>Lifecycle</strong> &mdash; Page load, visibility changes (tab switch).<br>
+                    <strong>Performance</strong> &mdash; Long tasks (&gt;50ms), resource load timings.<br>
+                    <strong>Console</strong> &mdash; <code>console.error()</code> and <code>console.warn()</code> calls.
+                </p>
+            </div>
+        </div>
+
+        <!-- Section 3: Manual Event Recording -->
+        <div class="example-section">
+            <h2>3. Manual Event Recording</h2>
+            <p>Use these methods to record custom events, timings, and errors programmatically.</p>
+
+            <div class="example-card">
+                <h4>Record a Custom Event</h4>
+                <div class="code-snippet">Zamu.recordEvent('user_action', 'add_to_cart', {
+                    product_id: 'SKU-123',
+                    quantity: 2,
+                    price: 29.99
+                    });</div>
+                <div class="try-it">
+                    <span class="try-it-label">Try it:</span>
+                    <button class="try-btn" onclick="demoRecordEvent()">Record Event</button>
+                    <span class="try-result" id="record-event-result"></span>
+                </div>
+            </div>
+
+            <div class="example-card">
+                <h4>Record a Timing Measurement</h4>
+                <div class="code-snippet">// Measure how long an operation takes
+                    const start = performance.now();
+                    await loadProducts();
+                    const duration = performance.now() - start;
+
+                    Zamu.recordTiming('load_products', duration, {
+                    count: 50,
+                    cached: false
+                    });</div>
+                <div class="try-it">
+                    <span class="try-it-label">Try it:</span>
+                    <button class="try-btn" onclick="demoRecordTiming()">Record Timing</button>
+                    <span class="try-result" id="record-timing-result"></span>
+                </div>
+            </div>
+
+            <div class="example-card">
+                <h4>Record an Error Manually</h4>
+                <div class="code-snippet">try {
+                    riskyOperation();
+                    } catch (err) {
+                    Zamu.recordError(err.message, err.stack, {
+                    operation: 'checkout',
+                    user_id: 456
+                    });
+                    }</div>
+                <div class="try-it">
+                    <span class="try-it-label">Try it:</span>
+                    <button class="try-btn danger" onclick="demoRecordError()">Record Error</button>
+                    <span class="try-result" id="record-error-result"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4: Trace Management -->
+        <div class="example-section">
+            <h2>4. Trace Management</h2>
+
+            <div class="two-col">
+                <div class="example-card">
+                    <h4>Get the Current Trace ID</h4>
+                    <div class="code-snippet">const traceId = Zamu.getTraceId();</div>
+                    <div class="try-it">
+                        <span class="try-it-label">Try it:</span>
+                        <button class="try-btn secondary" onclick="demoGetTraceId()">Get Trace ID</button>
+                        <span class="try-result" id="traceid-result" style="word-break: break-all;"></span>
+                    </div>
+                </div>
+
+                <div class="example-card">
+                    <h4>Flush Pending Events</h4>
+                    <div class="code-snippet">// Send all buffered events immediately
+                        Zamu.flush();</div>
+                    <div class="try-it">
+                        <span class="try-it-label">Try it:</span>
+                        <button class="try-btn secondary" onclick="demoFlush()">Flush Now</button>
+                        <span class="try-result" id="flush-result"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="example-card">
+                <h4>Pass Trace ID to Backend</h4>
+                <p style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">
+                    Send the trace ID as a header so backend traces link to frontend events.
+                </p>
+                <div class="code-snippet">// The SDK adds X-Trace-ID automatically to fetch/XHR requests.
+                    // For manual requests, pass it yourself:
+                    fetch('/api/checkout', {
+                    method: 'POST',
+                    headers: {
+                    'Content-Type': 'application/json',
+                    'X-Trace-ID': Zamu.getTraceId()
+                    },
+                    body: JSON.stringify(orderData)
+                    });</div>
+            </div>
+        </div>
+
+        <!-- Section 5: Configuration Options -->
+        <div class="example-section">
+            <h2>5. Configuration Options</h2>
+
+            <div class="example-card" style="padding: 0; overflow: hidden;">
+                <table class="config-table">
+                    <thead>
+                        <tr>
+                            <th>Option</th>
+                            <th>Default</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>collectUrl</code></td>
+                            <td><code>''</code></td>
+                            <td>URL of the Zamu trace collector endpoint (required)</td>
+                        </tr>
+                        <tr>
+                            <td><code>environment</code></td>
+                            <td><code>'production'</code></td>
+                            <td>Environment label sent with events</td>
+                        </tr>
+                        <tr>
+                            <td><code>enableAutoCapture</code></td>
+                            <td><code>true</code></td>
+                            <td>Auto-track clicks and form submissions</td>
+                        </tr>
+                        <tr>
+                            <td><code>enableErrors</code></td>
+                            <td><code>true</code></td>
+                            <td>Capture unhandled errors and promise rejections</td>
+                        </tr>
+                        <tr>
+                            <td><code>enablePerformance</code></td>
+                            <td><code>true</code></td>
+                            <td>Track long tasks and resource timings</td>
+                        </tr>
+                        <tr>
+                            <td><code>enableConsoleCapture</code></td>
+                            <td><code>true</code></td>
+                            <td>Intercept console.error and console.warn</td>
+                        </tr>
+                        <tr>
+                            <td><code>enableLifecycleTracking</code></td>
+                            <td><code>true</code></td>
+                            <td>Track page load and visibility changes</td>
+                        </tr>
+                        <tr>
+                            <td><code>enableWebVitals</code></td>
+                            <td><code>true</code></td>
+                            <td>Measure Core Web Vitals (FCP, LCP, CLS, INP, TTFB)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Event Log -->
+        <div class="example-section">
+            <h2>Live Event Log</h2>
+            <p>Events captured on this page appear here in real-time. They are also sent to the dashboard.</p>
+
+            <div class="event-log">
+                <div class="event-log-header">
+                    <h3>Captured Events</h3>
+                    <span class="event-log-count" id="event-count">0 events</span>
+                </div>
+                <div class="event-log-body" id="event-log-body">
+                    <div class="event-log-empty" id="event-log-empty">Interact with the examples above to see events
+                        here.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Zamu SDK -->
+    <script src="/frontend/trace.js"></script>
+    <script>
+        // Initialize Zamu
+        Zamu.init({
+            collectUrl: '/backend/index.php/trace-collector',
+            environment: 'development',
+            enableAutoCapture: true,
+            enableErrors: true,
+            enablePerformance: true,
+            enableConsoleCapture: true,
+            enableLifecycleTracking: true,
+            enableWebVitals: true
+        });
+
+        // Event log
+        let eventCount = 0;
+
+        Zamu.on('event', function (event) {
+            eventCount++;
+            document.getElementById('event-count').textContent = eventCount + ' events';
+
+            var empty = document.getElementById('event-log-empty');
+            if (empty) empty.remove();
+
+            var body = document.getElementById('event-log-body');
+            var item = document.createElement('div');
+            item.className = 'event-log-item';
+
+            var type = event.type || 'unknown';
+            var name = event.name || '-';
+            var time = new Date().toLocaleTimeString();
+
+            item.innerHTML = '<span class="event-log-type">' + escapeHtml(type) + '</span>'
+                + '<span class="event-log-name">' + escapeHtml(name) + '</span>'
+                + '<span class="event-log-time">' + time + '</span>';
+
+            body.insertBefore(item, body.firstChild);
+
+            // Keep max 50 items
+            while (body.children.length > 50) {
+                body.removeChild(body.lastChild);
+            }
+        });
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            var div = document.createElement('div');
+            div.textContent = String(str);
+            return div.innerHTML;
+        }
+
+        // Demo handlers
+        document.getElementById('demo-click-btn').addEventListener('click', function () {
+            document.getElementById('click-result').textContent = 'Click tracked!';
+            setTimeout(function () {
+                document.getElementById('click-result').textContent = '';
+            }, 2000);
+        });
+
+        function handleDemoForm(e) {
+            e.preventDefault();
+            document.getElementById('demo-form').reset();
+        }
+
+        function demoFetch() {
+            document.getElementById('fetch-result').textContent = 'Fetching...';
+            fetch('/backend/index.php/health')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    document.getElementById('fetch-result').textContent = 'Status: ' + data.status;
+                })
+                .catch(function () {
+                    document.getElementById('fetch-result').textContent = 'Request tracked (even on error)';
+                });
+        }
+
+        function demoError() {
+            document.getElementById('error-result').textContent = 'Error thrown and captured!';
+            setTimeout(function () {
+                document.getElementById('error-result').textContent = '';
+            }, 2000);
+            // Throw an error that gets auto-captured
+            setTimeout(function () {
+                throw new Error('Example error from Zamu JS integration page');
+            }, 0);
+        }
+
+        function demoRecordEvent() {
+            Zamu.recordEvent('user_action', 'add_to_cart', {
+                product_id: 'SKU-123',
+                quantity: 2,
+                price: 29.99
+            });
+            document.getElementById('record-event-result').textContent = 'Event recorded!';
+            setTimeout(function () {
+                document.getElementById('record-event-result').textContent = '';
+            }, 2000);
+        }
+
+        function demoRecordTiming() {
+            var start = performance.now();
+            // Simulate work
+            for (var i = 0; i < 1000000; i++) { /* busy loop */ }
+            var duration = performance.now() - start;
+
+            Zamu.recordTiming('example_computation', duration, {
+                iterations: 1000000,
+                cached: false
+            });
+            document.getElementById('record-timing-result').textContent = 'Timing: ' + duration.toFixed(2) + 'ms';
+            setTimeout(function () {
+                document.getElementById('record-timing-result').textContent = '';
+            }, 3000);
+        }
+
+        function demoRecordError() {
+            try {
+                // Intentionally cause an error
+                var obj = null;
+                obj.nonexistent();
+            } catch (err) {
+                Zamu.recordError(err.message, err.stack, {
+                    operation: 'demo_error_recording',
+                    page: 'example-js'
+                });
+                document.getElementById('record-error-result').textContent = 'Error recorded: ' + err.message;
+                setTimeout(function () {
+                    document.getElementById('record-error-result').textContent = '';
+                }, 3000);
+            }
+        }
+
+        function demoGetTraceId() {
+            var id = Zamu.getTraceId();
+            document.getElementById('traceid-result').textContent = id;
+        }
+
+        function demoFlush() {
+            var pending = Zamu.getBatchSize();
+            Zamu.flush();
+            document.getElementById('flush-result').textContent = 'Flushed ' + pending + ' events';
+            setTimeout(function () {
+                document.getElementById('flush-result').textContent = '';
+            }, 2000);
+        }
+
+        // Theme toggle
+        function toggleTheme() {
+            var current = localStorage.getItem('zamu-theme') || 'light';
+            var next = current === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            localStorage.setItem('zamu-theme', next);
+            document.querySelectorAll('.theme-icon').forEach(function (el) {
+                el.textContent = next === 'dark' ? '\u2600' : '\uD83C\uDF19';
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var theme = localStorage.getItem('zamu-theme') || 'light';
+            document.querySelectorAll('.theme-icon').forEach(function (el) {
+                el.textContent = theme === 'dark' ? '\u2600' : '\uD83C\uDF19';
+            });
+        });
+    </script>
+</body>
+
+</html>
