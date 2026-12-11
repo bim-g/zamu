@@ -2,25 +2,42 @@
  * Zamu - Lightweight Monitoring & Tracing Solution
  * Frontend Instrumentation Library
  * 
- * Usage:
- *   <script src="trace.js"></script>
+ * Usage, with Zamu running on localhost:8000 (`vendor/bin/zamu`):
+ *   <script src="http://localhost:8000/trace.js" data-auto-init></script>
+ *
+ * or, to pass options:
+ *   <script src="http://localhost:8000/trace.js"></script>
  *   <script>
- *     Zamu.init({
- *       collectUrl: '/backend/trace-collector',
- *       environment: 'production'
- *     });
+ *     Zamu.init({ appId: 'shop' });
  *   </script>
+ *
+ * Traces are sent to the Zamu server the script was loaded from, unless
+ * collectUrl says otherwise.
  */
 
 // Capture script reference before IIFE (null inside DOMContentLoaded or after execution)
 const _zamuScript = document.currentScript;
+
+/**
+ * The collector on the Zamu server that served this script.
+ */
+function _zamuDefaultCollectUrl(script) {
+    try {
+        if (script && script.src) {
+            return new URL('/api/trace-collector', script.src).href;
+        }
+    } catch (e) {
+        // Fall through to a same-origin URL.
+    }
+    return '/api/trace-collector';
+}
 
 const Zamu = (() => {
     // Capture script reference early (null inside DOMContentLoaded)
     const _selfScript = _zamuScript;
 
     const DEFAULT_CONFIG = {
-        collectUrl: '/backend/index.php/trace-collector',
+        collectUrl: _zamuDefaultCollectUrl(_selfScript),
         appId: null,
         environment: 'development',
         enableAutoCapture: true,
@@ -953,7 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return v === null ? def : (isNaN(+v) ? def : +v);
         };
         Zamu.init({
-            collectUrl: script.getAttribute('data-collect-url') || '/backend/index.php/trace-collector',
+            collectUrl: script.getAttribute('data-collect-url') || _zamuDefaultCollectUrl(script),
             appId: script.getAttribute('data-app-id') || null,
             environment: script.getAttribute('data-environment') || 'development',
             sampleRate: numAttr('data-sample-rate', 1.0),

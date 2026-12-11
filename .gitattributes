@@ -1,0 +1,2 @@
+# Keep the launcher runnable on Linux and macOS
+bin/zamu text eol=lf

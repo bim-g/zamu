@@ -11,3 +11,6 @@
 
 # Leftover working-directory markers from Claude sessions
 tmpclaude-*-cwd
+
+# Libraries do not commit their lock file
+/composer.lock

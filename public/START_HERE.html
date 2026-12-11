@@ -254,8 +254,8 @@
                         <div class="step-number">1</div>
                         <div class="step-title">Start Server</div>
                         <div class="step-desc">
-                            <strong>Windows</strong>: Double-click <code>start.bat</code>
-                            <br><strong>Linux/macOS</strong>: Run <code>./start.sh</code>
+                            Run <code>vendor/bin/zamu</code>
+                            <br>(or <code>composer start</code> in the Zamu folder)
                         </div>
                     </div>
 
@@ -271,7 +271,7 @@
                         <div class="step-number">3</div>
                         <div class="step-title">Try Demo</div>
                         <div class="step-desc">
-                            Open <code>http://localhost:8000/public/demo.html</code> in your browser
+                            Open <code>http://localhost:8000/demo.html</code> in your browser
                         </div>
                     </div>
 
@@ -279,7 +279,7 @@
                         <div class="step-number">4</div>
                         <div class="step-title">View Traces</div>
                         <div class="step-desc">
-                            Open <code>http://localhost:8000/public/dashboard.html</code> to see results
+                            Open <code>http://localhost:8000/dashboard.html</code> to see results
                         </div>
                     </div>
                 </div>
@@ -298,9 +298,9 @@
                 <div class="quick-links">
                     <a href="GET_STARTED.md" class="link-btn">🎯 Get Started (10 min)</a>
                     <a href="QUICKSTART.md" class="link-btn">⚡ Quick Start (5 min)</a>
-                    <a href="public/index.html" class="link-btn">🏠 Home Page</a>
-                    <a href="public/demo.html" class="link-btn">🎮 Try Demo</a>
-                    <a href="public/dashboard.html" class="link-btn">📊 Dashboard</a>
+                    <a href="/index.html" class="link-btn">🏠 Home Page</a>
+                    <a href="/demo.html" class="link-btn">🎮 Try Demo</a>
+                    <a href="/dashboard.html" class="link-btn">📊 Dashboard</a>
                     <a href="docs/README.md" class="link-btn">📖 API Docs</a>
                     <a href="docs/EXAMPLES.md" class="link-btn">💡 Examples</a>
                     <a href="PROJECT_REFERENCE.md" class="link-btn">🗂️ Reference</a>
@@ -387,22 +387,17 @@
 
                 <h4>Add to Your HTML:</h4>
                 <div class="code-block">
-                    &lt;script src="http://localhost:8000/frontend/trace.js"&gt;&lt;/script&gt;
-                    &lt;script&gt;
-                    Zamu.init({
-                    collectUrl: 'http://localhost:8000/backend/index.php/trace-collector'
-                    });
-                    &lt;/script&gt;
+                    &lt;script src="http://localhost:8000/trace.js" data-auto-init&gt;&lt;/script&gt;
                 </div>
 
                 <h4>Use in Your PHP:</h4>
                 <div class="code-block">
-                    require_once 'backend/Database.php';
-                    require_once 'backend/Tracer.php';
+                    require 'vendor/autoload.php';
 
-                    $tracer = new Tracer(new Database('./data/traces.sqlite'));
-                    $tracer->setComponent('MyController');
-                    $tracer->recordAction('user_login');
+                    use Wepesi\Zamu\Zamu;
+
+                    Zamu::init(['component' => 'MyController']);
+                    Zamu::recordAction('user_login');
                 </div>
 
                 <p style="color: #666; font-size: 14px; margin-top: 15px;">
@@ -420,7 +415,7 @@
                     ↓ (capture interactions)
                     Batch Queue (10 events, 5 sec timeout)
                     ↓ (POST with X-Trace-ID)
-                    PHP API (/backend/index.php/trace-collector)
+                    PHP API (/api/trace-collector)
                     ↓ (validate & process)
                     Database.php (SQLite Manager)
                     ↓ (store)
@@ -438,16 +433,18 @@
 
                 <div class="code-block">
                     zamu/
-                    ├── backend/ # PHP API & Database
-                    │ ├── index.php # 10 REST endpoints
+                    ├── bin/zamu # Starts the dashboard and API
+                    │
+                    ├── src/ # PHP package (Wepesi\Zamu)
+                    │ ├── Zamu.php # PHP SDK
+                    │ ├── Server.php # HTTP API under /api
                     │ ├── Database.php # SQLite manager
                     │ ├── Tracer.php # Instrumentation
                     │ └── TraceCollector.php # Batch processor
                     │
-                    ├── frontend/ # JavaScript Library
-                    │ └── trace.js # Auto-instrumentation (8KB)
-                    │
-                    ├── public/ # Web UI
+                    ├── public/ # Served by bin/zamu
+                    │ ├── router.php # Sends /api to the API
+                    │ ├── trace.js # Browser SDK
                     │ ├── index.html # Welcome page
                     │ ├── dashboard.html # Monitoring dashboard
                     │ └── demo.html # Interactive demo
@@ -461,9 +458,7 @@
                     │
                     ├── GET_STARTED.md # First 10 minutes
                     ├── QUICKSTART.md # 5-minute setup
-                    ├── test.php # Verification script
-                    ├── start.bat # Windows startup
-                    └── start.sh # Linux/macOS startup
+                    └── test.php # Verification script
                 </div>
             </div>
 
@@ -475,7 +470,7 @@
                     <div style="padding: 15px; background: #f8f9fa; border-radius: 6px;">
                         <strong>Q: Do I need PHP running already?</strong>
                         <p style="font-size: 13px; color: #666; margin-top: 5px;">No! Use the built-in PHP server via
-                            <code>start.bat</code> or <code>start.sh</code>
+                            <code>vendor/bin/zamu</code>
                         </p>
                     </div>
 
@@ -510,10 +505,10 @@
                 <h2 class="section-title">🎯 Next Steps</h2>
 
                 <ol style="padding-left: 20px; line-height: 2;">
-                    <li>Start the server: <code>start.bat</code> (Windows) or <code>./start.sh</code> (Linux/macOS)</li>
+                    <li>Start the server: <code>vendor/bin/zamu</code></li>
                     <li>Verify: Run <code>php test.php</code></li>
-                    <li>Try: Open <code>http://localhost:8000/public/demo.html</code></li>
-                    <li>View: Open <code>http://localhost:8000/public/dashboard.html</code></li>
+                    <li>Try: Open <code>http://localhost:8000/demo.html</code></li>
+                    <li>View: Open <code>http://localhost:8000/dashboard.html</code></li>
                     <li>Learn: Read <code>GET_STARTED.md</code> (or docs/README.md for full API)</li>
                     <li>Integrate: Add trace.js to your HTML and Database/Tracer to your PHP</li>
                     <li>Monitor: Keep dashboard open while developing</li>
@@ -527,8 +522,8 @@
             <p style="margin-top: 15px; opacity: 0.7;">
                 <a href="GET_STARTED.md" style="color: #667eea; text-decoration: none;">Get Started</a> •
                 <a href="docs/README.md" style="color: #667eea; text-decoration: none;">API Docs</a> •
-                <a href="public/demo.html" style="color: #667eea; text-decoration: none;">Try Demo</a> •
-                <a href="public/dashboard.html" style="color: #667eea; text-decoration: none;">Dashboard</a>
+                <a href="/demo.html" style="color: #667eea; text-decoration: none;">Try Demo</a> •
+                <a href="/dashboard.html" style="color: #667eea; text-decoration: none;">Dashboard</a>
             </p>
             <p style="margin-top: 10px;">Created February 6, 2026 | Production Ready</p>
         </div>
@@ -536,14 +531,14 @@
 
     <script>
         // Show system status on page load
-        fetch('http://localhost:8000/backend/index.php/health')
+        fetch('http://localhost:8000/api/health')
             .then(r => r.json())
             .then(data => {
                 console.log('✓ System status:', data);
                 // System is running, user can proceed
             })
             .catch(e => {
-                console.warn('⚠️ Backend not running. Start with: start.bat (Windows) or ./start.sh (Linux/macOS)');
+                console.warn('⚠️ Backend not running. Start with: vendor/bin/zamu');
             });
     </script>
 </body>

@@ -292,7 +292,7 @@
         <div class="example-header">
             <h1>JavaScript Integration Example</h1>
             <div class="example-header-right">
-                <a href="/public/dashboard.html">Dashboard</a>
+                <a href="/dashboard.html">Dashboard</a>
                 <a href="/public/example-php.php">PHP Example</a>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
                     <span class="theme-icon"></span>
@@ -308,13 +308,13 @@
 
             <div class="example-card">
                 <h4>Include the SDK</h4>
-                <div class="code-snippet">&lt;script src="/frontend/trace.js"&gt;&lt;/script&gt;</div>
+                <div class="code-snippet">&lt;script src="/trace.js"&gt;&lt;/script&gt;</div>
             </div>
 
             <div class="example-card">
                 <h4>Initialize</h4>
                 <div class="code-snippet">Zamu.init({
-                    collectUrl: '/backend/index.php/trace-collector',
+                    collectUrl: '/api/trace-collector',
                     environment: 'production',
                     enableAutoCapture: true, // Track clicks & form submissions
                     enableErrors: true, // Capture JS errors
@@ -572,11 +572,11 @@
     </div>
 
     <!-- Zamu SDK -->
-    <script src="/frontend/trace.js"></script>
+    <script src="/trace.js"></script>
     <script>
         // Initialize Zamu
         Zamu.init({
-            collectUrl: '/backend/index.php/trace-collector',
+            collectUrl: '/api/trace-collector',
             environment: 'development',
             enableAutoCapture: true,
             enableErrors: true,
@@ -638,7 +638,7 @@
 
         function demoFetch() {
             document.getElementById('fetch-result').textContent = 'Fetching...';
-            fetch('/backend/index.php/health')
+            fetch('/api/health')
                 .then(function (r) { return r.json(); })
                 .then(function (data) {
                     document.getElementById('fetch-result').textContent = 'Status: ' + data.status;

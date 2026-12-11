@@ -1,6 +1,6 @@
 <?php
 
-namespace backend;
+namespace Wepesi\Zamu;
 
 /**
  * Zamu PHP SDK - Single-class facade for application tracing
@@ -9,8 +9,8 @@ namespace backend;
  * Wraps Database and Tracer internally so users never touch them directly.
  *
  * Usage:
- *   require_once __DIR__ . '/path/to/Zamu.php';
- *   use backend\Zamu;
+ *   require 'vendor/autoload.php';
+ *   use Wepesi\Zamu\Zamu;
  *
  *   Zamu::init(['component' => 'OrderController']);
  *
@@ -60,10 +60,6 @@ class Zamu
         if (self::$initialized) {
             return;
         }
-
-        // Load internal dependencies
-        require_once __DIR__ . '/Database.php';
-        require_once __DIR__ . '/Tracer.php';
 
         // Load config
         $configPath = $options['configPath'] ?? self::autoDetectConfigPath();

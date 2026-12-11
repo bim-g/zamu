@@ -1,8 +1,7 @@
 <?php
 
-namespace backend;
+namespace Wepesi\Zamu;
 
-use backend\Database;
 use Exception;
 
 
