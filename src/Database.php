@@ -1,6 +1,6 @@
 <?php
 
-namespace backend;
+namespace Wepesi\Zamu;
 
 use PDO;
 use PDOException;

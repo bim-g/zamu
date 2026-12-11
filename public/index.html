@@ -220,7 +220,7 @@
             </div>
 
             <div class="grid">
-                <a href="/public/dashboard.html" class="card">
+                <a href="/dashboard.html" class="card">
                     <div class="card-icon">📊</div>
                     <h3>Dashboard</h3>
                     <p>View and analyze all collected traces in real-time</p>
@@ -262,7 +262,7 @@
                     <p>Get up and running in 5 minutes</p>
                 </a>
 
-                <a href="/backend/index.php/health" class="card">
+                <a href="/api/health" class="card">
                     <div class="card-icon">🔧</div>
                     <h3>API Health</h3>
                     <p>Check backend API status and version</p>
@@ -290,14 +290,14 @@
                 <div class="quick-links">
                     <h3>📚 Quick Links</h3>
                     <div class="links-grid">
-                        <a href="/public/dashboard.html" class="link">📊 View Dashboard</a>
+                        <a href="/dashboard.html" class="link">📊 View Dashboard</a>
                         <a href="/public/demo.html" class="link">🎮 Try Demo</a>
                         <a href="/QUICKSTART.md" class="link">⚡ Quick Start</a>
                         <a href="/docs/README.md" class="link">📖 API Docs</a>
                         <a href="/docs/EXAMPLES.md" class="link">💡 Examples</a>
                         <a href="/public/example-js.html" class="link">🌐 JS Example</a>
                         <a href="/public/example-php.php" class="link">🐘 PHP Example</a>
-                        <a href="/backend/index.php/health" class="link">🔧 API Status</a>
+                        <a href="/api/health" class="link">🔧 API Status</a>
                     </div>
                 </div>
             </div>
@@ -309,10 +309,10 @@
         </div>
     </div>
 
-    <script src="/frontend/trace.js"></script>
+    <script src="/trace.js"></script>
     <script>
         Zamu.init({
-            collectUrl: '/backend/index.php/trace-collector',
+            collectUrl: '/api/trace-collector',
             environment: 'development',
             enableAutoCapture: true,
             enableErrors: true,

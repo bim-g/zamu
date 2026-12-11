@@ -852,18 +852,18 @@
                 <h2>API Requests (Auto-Tracked)</h2>
                 <div class="demo-section">
                     <h3>Health Check</h3>
-                    <button onclick="makeApiCall('/backend/index.php/health', 'Health Check')">Check API Health</button>
+                    <button onclick="makeApiCall('/api/health', 'Health Check')">Check API Health</button>
                     <div id="api-status"></div>
                 </div>
                 <div class="demo-section">
                     <h3>Fetch Metrics</h3>
-                    <button onclick="makeApiCall('/backend/index.php/metrics', 'Fetch Metrics')">Get System
+                    <button onclick="makeApiCall('/api/metrics', 'Fetch Metrics')">Get System
                         Metrics</button>
                     <div id="metrics-status"></div>
                 </div>
                 <div class="demo-section">
                     <h3>Fetch Recent Traces</h3>
-                    <button onclick="makeApiCall('/backend/index.php/traces?limit=5', 'Fetch Traces')">Get Recent
+                    <button onclick="makeApiCall('/api/traces?limit=5', 'Fetch Traces')">Get Recent
                         Traces</button>
                     <div id="traces-status"></div>
                 </div>
@@ -980,8 +980,8 @@
                 <div class="links">
                     <a href="/docs/README.md" target="_blank">Read Me</a>
                     <a href="/docs/EXAMPLES.md" target="_blank">Examples</a>
-                    <a href="/public/dashboard.html" target="_blank">Dashboard</a>
-                    <a href="/backend/index.php/health" target="_blank">API Health</a>
+                    <a href="/dashboard.html" target="_blank">Dashboard</a>
+                    <a href="/api/health" target="_blank">API Health</a>
                 </div>
             </div>
         </div>
@@ -1032,13 +1032,13 @@
     </div>
 
     <!-- Load Zamu tracing library -->
-    <script src="/frontend/trace.js"></script>
+    <script src="/trace.js"></script>
     <script>
         // ========================
         // Initialize Zamu
         // ========================
         Zamu.init({
-            collectUrl: '/backend/index.php/trace-collector',
+            collectUrl: '/api/trace-collector',
             appId: 'demo_app',
             environment: 'development',
             enableAutoCapture: true,
@@ -1359,7 +1359,7 @@
         // ========================
         async function checkSystemHealth() {
             try {
-                const response = await fetch('/backend/index.php/health');
+                const response = await fetch('/api/health');
                 const data = await response.json();
 
                 const statusDiv = document.getElementById('system-status');
@@ -1500,7 +1500,7 @@
             statusDiv.textContent = 'Generating backend trace...';
 
             try {
-                const resp = await fetch('/backend/index.php/demo-trace', { method: 'POST' });
+                const resp = await fetch('/api/demo-trace', { method: 'POST' });
                 const data = await resp.json();
 
                 statusDiv.className = 'status status-success';

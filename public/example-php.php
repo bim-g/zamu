@@ -9,9 +9,9 @@
  */
 
 // Load the Zamu SDK
-require_once __DIR__ . '/../backend/Zamu.php';
+require __DIR__ . '/autoload.php';
 
-use backend\Zamu;
+use Wepesi\Zamu\Zamu;
 
 // Initialize — that's it! Config, database, and trace ID are handled automatically.
 Zamu::init(['component' => 'ExamplePage']);
@@ -277,7 +277,7 @@ function statusBadge($success)
         <div class="example-header">
             <h1>PHP Integration Example</h1>
             <div class="example-header-right">
-                <a href="/public/dashboard.html">Dashboard</a>
+                <a href="/dashboard.html">Dashboard</a>
                 <a href="/public/example-js.html">JS Example</a>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
                     <span class="theme-icon"></span>
@@ -302,8 +302,8 @@ function statusBadge($success)
 
             <div class="example-card">
                 <h4>Initialization</h4>
-                <div class="code-snippet">require_once __DIR__ . '/../backend/Zamu.php';
-                    use backend\Zamu;
+                <div class="code-snippet">require 'vendor/autoload.php';
+                    use Wepesi\Zamu\Zamu;
 
                     Zamu::init(['component' => 'MyController']);</div>
                 <p style="font-size: 11px; color: var(--text-tertiary); margin: 0;">

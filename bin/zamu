@@ -1,0 +1,46 @@
+#!/usr/bin/env php
+<?php
+
+/**
+ * Start the Zamu dashboard and API on PHP's built-in web server.
+ *
+ *   vendor/bin/zamu               http://localhost:8000
+ *   vendor/bin/zamu --port=9000   another port
+ *
+ * Zamu is a local development tool with no authentication, so it only
+ * listens on this machine.
+ */
+
+$host = 'localhost';
+$port = 8000;
+
+foreach (array_slice($argv, 1) as $arg) {
+    if ($arg === '--help' || $arg === '-h') {
+        echo "Usage: zamu [--port=8000]\n\n";
+        echo "Starts the Zamu dashboard and API on http://localhost:<port>.\n";
+        echo "Zamu has no authentication: keep it on your own machine.\n";
+        exit(0);
+    }
+    if (preg_match('/^--port=(\d{1,5})$/', $arg, $match) && (int)$match[1] > 0 && (int)$match[1] < 65536) {
+        $port = (int)$match[1];
+        continue;
+    }
+    fwrite(STDERR, "Unknown option: $arg\nRun `zamu --help` for the options.\n");
+    exit(2);
+}
+
+$public = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
+$url = "http://$host:$port";
+
+echo "Zamu is running on $url\n";
+echo "  Dashboard:   $url/dashboard.html\n";
+echo "  Browser SDK: <script src=\"$url/trace.js\" data-auto-init></script>\n";
+echo "Press Ctrl+C to stop.\n\n";
+
+$command = escapeshellarg(PHP_BINARY)
+    . ' -S ' . escapeshellarg("$host:$port")
+    . ' -t ' . escapeshellarg($public)
+    . ' ' . escapeshellarg($public . DIRECTORY_SEPARATOR . 'router.php');
+
+passthru($command, $exitCode);
+exit($exitCode);

@@ -5,8 +5,8 @@
  * Run this to verify everything is working correctly
  */
 
-use backend\Database;
-use backend\Tracer;
+use Wepesi\Zamu\Database;
+use Wepesi\Zamu\Tracer;
 
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
@@ -54,9 +54,7 @@ if (is_writable($dataDir)) {
 // Test 4: Load classes
 echo "[4/7] Loading backend classes...\n";
 try {
-    require_once './backend/Database.php';
-    require_once './backend/Tracer.php';
-    require_once './backend/TraceCollector.php';
+    require_once __DIR__ . '/vendor/autoload.php';
     echo "✓ All classes loaded successfully\n\n";
 } catch (Exception $e) {
     echo "✗ Error loading classes: " . $e->getMessage() . "\n\n";
