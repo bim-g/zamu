@@ -572,14 +572,14 @@ function statusBadge($success)
             document.documentElement.setAttribute('data-theme', next);
             localStorage.setItem('zamu-theme', next);
             document.querySelectorAll('.theme-icon').forEach(function(el) {
-                el.textContent = next === 'dark' ? '\u2600' : '\uD83C\uDF19';
+                el.textContent = next === 'dark' ? 'Light' : 'Dark';
             });
         }
 
         document.addEventListener('DOMContentLoaded', function() {
             var theme = localStorage.getItem('zamu-theme') || 'light';
             document.querySelectorAll('.theme-icon').forEach(function(el) {
-                el.textContent = theme === 'dark' ? '\u2600' : '\uD83C\uDF19';
+                el.textContent = theme === 'dark' ? 'Light' : 'Dark';
             });
         });
     </script>

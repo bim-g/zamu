@@ -2,7 +2,7 @@
 
 A self-hosted, lightweight monitoring and tracing system for web applications. Track user interactions, backend operations, database queries, and API calls with correlation across frontend and backend.
 
-## 🚀 Quick Start (10 Steps)
+## Quick Start (10 Steps)
 
 ### 1. **System Requirements**
 - PHP 7.4 or higher
@@ -98,7 +98,7 @@ $tracer->trace('fetch_user_data', function() {
 
 ---
 
-## 📋 API Reference
+## API Reference
 
 ### Endpoints
 
@@ -193,7 +193,7 @@ Remove old traces based on retention policy.
 
 ---
 
-## 💻 Frontend JavaScript API
+## Frontend JavaScript API
 
 ### Initialization
 
@@ -259,7 +259,7 @@ Zamu.setTraceId(backendTraceId);
 
 ---
 
-## 🖥️ Backend PHP API
+## Backend PHP API
 
 ### Class: Database
 
@@ -386,7 +386,7 @@ $stmt = $tracer->traceQuery($query, function() use ($pdo) {
 
 ---
 
-## 📊 Database Schema
+## Database Schema
 
 ### Traces Table
 ```sql
@@ -447,7 +447,7 @@ CREATE TABLE api_calls (
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
 ### config/config.json
 
@@ -483,7 +483,7 @@ CREATE TABLE api_calls (
 
 ---
 
-## 📝 Example Usage
+## Example Usage
 
 ### Example 1: Frontend Button Click Tracking
 
@@ -594,7 +594,7 @@ try {
 
 ---
 
-## 🐳 Docker Deployment (Optional)
+## Docker Deployment (Optional)
 
 Create `Dockerfile`:
 ```dockerfile
@@ -612,7 +612,7 @@ docker run -p 80:80 -v zamu-data:/var/www/html/data zamu
 
 ---
 
-## 📈 Performance Considerations
+## Performance Considerations
 
 - **Batch traces**: Frontend batches traces to reduce HTTP requests
 - **Sample rate**: Use sample rate < 1.0 for high-traffic sites
@@ -622,7 +622,7 @@ docker run -p 80:80 -v zamu-data:/var/www/html/data zamu
 
 ---
 
-## 🔒 Security Notes
+## Security Notes
 
 1. **CORS**: Configure CORS headers appropriately for your domain
 2. **Authentication**: Consider adding authentication to the dashboard
@@ -632,7 +632,7 @@ docker run -p 80:80 -v zamu-data:/var/www/html/data zamu
 
 ---
 
-## 📦 File Structure
+## File Structure
 
 ```
 zamu/
@@ -657,7 +657,7 @@ zamu/
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions welcome! Areas for enhancement:
 - Support for other languages/frameworks
@@ -668,13 +668,13 @@ Contributions welcome! Areas for enhancement:
 
 ---
 
-## 📄 License
+## License
 
 MIT License - Use freely in your projects
 
 ---
 
-## ❓ FAQ
+## FAQ
 
 **Q: Can I use this in production?**
 A: Yes! It's designed for production use with proper configuration.
@@ -693,6 +693,6 @@ A: The data structure is compatible. You can write exporters.
 
 ---
 
-## 📞 Support
+## Support
 
 For issues or questions, check the examples and API documentation in the docs folder.
