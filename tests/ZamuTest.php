@@ -85,7 +85,7 @@ final class ZamuTest extends TestCase
         self::assertSame('pay', $trace['action']);
         self::assertSame('Checkout', $trace['component']);
         self::assertSame('shop', $trace['app_id']);
-        self::assertCount(1, $trace['events']);
+        self::assertSame(['action', 'order'], array_column($trace['events'], 'event_type'));
         self::assertCount(1, $trace['queries']);
         self::assertCount(1, $trace['api_calls']);
     }
