@@ -66,6 +66,35 @@ final class ServerTest extends TestCase
         self::assertCount(2, $events);
     }
 
+    public function testErrorsCanBeFilteredByApp(): void
+    {
+        $this->postJson('/api/trace-collector', [
+            ['trace_id' => 'eeee1111-1', 'app_id' => 'shop', 'type' => 'error', 'error_message' => 'shop broke'],
+            ['trace_id' => 'eeee1111-2', 'app_id' => 'blog', 'type' => 'error', 'error_message' => 'blog broke'],
+        ]);
+
+        $shop = $this->json($this->request('GET', '/api/events/errors?app_id=shop'))['errors'];
+        self::assertSame(['shop broke'], array_column($shop, 'error_message'));
+
+        $all = array_column($this->json($this->request('GET', '/api/events/errors'))['errors'], 'error_message');
+        self::assertContains('shop broke', $all);
+        self::assertContains('blog broke', $all);
+    }
+
+    public function testABeaconSentAsPlainTextIsCollected(): void
+    {
+        // navigator.sendBeacon() sends the batch as text/plain when the page is left.
+        $response = $this->request(
+            'POST',
+            '/api/trace-collector',
+            json_encode([['trace_id' => 'ffff1111-1', 'type' => 'lifecycle', 'name' => 'page_hidden']]),
+            ['Content-Type' => 'text/plain;charset=UTF-8']
+        );
+
+        self::assertSame(200, $response['status']);
+        self::assertSame('page_hidden', $this->json($this->request('GET', '/api/traces/ffff1111-1'))['events'][0]['event_name']);
+    }
+
     public function testTheAppIdHeaderIsUsedWhenThePayloadHasNone(): void
     {
         $this->postJson('/api/trace-collector', ['trace_id' => 'cccc3333-1', 'type' => 'click'], ['X-App-ID' => 'shop']);

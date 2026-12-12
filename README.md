@@ -75,7 +75,7 @@ try {
 }
 ```
 
-**4. Open the dashboard** at <http://localhost:8765/dashboard.html>, use your app, and pick a trace. The browser sends its events in batches, so they can take up to five seconds to appear.
+**4. Open the dashboard** at <http://localhost:8765/dashboard.html>, use your app, and pick a trace. The browser sends its events in batches, so they can take up to five seconds to appear; errors are sent at once. An error you type in the browser's DevTools console is not recorded: browsers do not report it to the page. Make the page itself throw to test (see [troubleshooting](https://bim-g.github.io/zamu/documentation.html#troubleshooting)).
 
 That is all you need to start. The PHP SDK can also record queries (`Zamu::traceQuery()`), calls to other APIs (`Zamu::recordApiCall()`) and timed blocks of code (`Zamu::trace()`): see the [PHP SDK reference](https://bim-g.github.io/zamu/documentation.html#php-sdk).
 

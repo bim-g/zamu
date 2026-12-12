@@ -642,16 +642,17 @@ class Database
     /**
      * Get error-type events across all traces
      */
-    public function getErrorEvents($limit = 50, $offset = 0)
+    public function getErrorEvents($limit = 50, $offset = 0, $appId = null)
     {
         $errorTypes = "'error','fetch_error','xhr_error','unhandled_rejection','console_error','console_warn'";
+        $appFilter = $appId ? " AND app_id = ?" : "";
         $stmt = $this->db->prepare("
             SELECT * FROM events
-            WHERE event_type IN ($errorTypes)
+            WHERE event_type IN ($errorTypes)$appFilter
             ORDER BY timestamp DESC
             LIMIT ? OFFSET ?
         ");
-        $stmt->execute([$limit, $offset]);
+        $stmt->execute(array_merge($appId ? [$appId] : [], [$limit, $offset]));
         $events = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         foreach ($events as &$event) {

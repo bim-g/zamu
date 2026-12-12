@@ -580,6 +580,10 @@
                     loadEventDistribution();
                 }
             }, 30000);
+            // New errors show up without pressing Refresh.
+            setInterval(() => {
+                if (currentSection === 'errors' && !document.hidden) loadErrorEvents();
+            }, 10000);
         }
 
         // ========================

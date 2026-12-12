@@ -54,6 +54,32 @@ final class TraceCollectorTest extends TestCase
         self::assertSame(['method' => 'GET'], $event['metadata']);
     }
 
+    public function testABrowserErrorFailsTheTrace(): void
+    {
+        $this->collector->collect(['trace_id' => 'err-1', 'type' => 'click', 'name' => 'Buy']);
+        self::assertNull($this->database->getTrace('err-1')['error_message']);
+
+        $this->collector->collect([
+            'trace_id' => 'err-1',
+            'type' => 'error',
+            'error_message' => 'Uncaught ReferenceError: buy is not defined',
+            'error_stack' => 'ReferenceError: buy is not defined',
+        ]);
+        // The first error stays.
+        $this->collector->collect(['trace_id' => 'err-1', 'type' => 'unhandled_rejection', 'error_message' => 'later']);
+
+        $trace = $this->database->getTrace('err-1');
+        self::assertSame('Uncaught ReferenceError: buy is not defined', $trace['error_message']);
+        self::assertSame('ReferenceError: buy is not defined', $trace['error_stack']);
+    }
+
+    public function testAFailedRequestDoesNotFailTheTrace(): void
+    {
+        $this->collector->collect(['trace_id' => 'err-2', 'type' => 'fetch_error', 'error_message' => 'HTTP 404']);
+
+        self::assertNull($this->database->getTrace('err-2')['error_message']);
+    }
+
     public function testCollectStoresNestedEvents(): void
     {
         $this->collector->collect([

@@ -126,7 +126,7 @@ try {
     throw $e;
 }</code></pre>
 
-                <p><strong>4. Open the dashboard</strong> at <code>http://localhost:8765/dashboard.html</code>. Use your app, then pick a trace: the page's events and PHP's events (marked "PHP") are on one timeline. The browser sends its events in batches, so they can take up to five seconds to appear.</p>
+                <p><strong>4. Open the dashboard</strong> at <code>http://localhost:8765/dashboard.html</code>. Use your app, then pick a trace: the page's events and PHP's events (marked "PHP") are on one timeline. The browser sends its events in batches, so they can take up to five seconds to appear. Errors are sent at once, and what is waiting is sent when the page is hidden or left.</p>
             </section>
 
             <section id="how-it-works" aria-labelledby="how-it-works-h">
@@ -398,6 +398,15 @@ vendor/bin/zamu</code></pre>
                     <li>Is an "App" filter set in the dashboard?</li>
                 </ul>
 
+                <h3>A JavaScript error is not in the Errors tab</h3>
+                <ul>
+                    <li><strong>Was it typed in the browser's DevTools console?</strong> Browsers do not report errors from code run in the console to the page, so no script can record them. To test, make the page throw: add <code>&lt;button onclick="notAFunction()"&gt;Break&lt;/button&gt;</code> and click it, or run <code>setTimeout(() =&gt; { throw new Error('test') })</code> in the console (the timer runs as page code).</li>
+                    <li>Does the page load <code>trace.js</code> before its own scripts, in the <code>&lt;head&gt;</code>? Errors thrown before it runs are not seen.</li>
+                    <li>Is an "App" filter set in the dashboard? The Errors tab follows it.</li>
+                    <li>Errors from a script on another origin reach the page as "Script error." with no details, unless that script is loaded with <code>crossorigin</code> and served with CORS headers.</li>
+                </ul>
+                <p>Errors are sent as soon as they happen, and the Errors tab refreshes every ten seconds while it is open.</p>
+
                 <h3>PHP's events are in a separate trace</h3>
                 <ul>
                     <li>Was the request made with <code>fetch()</code> or <code>XMLHttpRequest</code>? Links and classic forms start a new trace (see <a href="#how-it-works">How a trace is built</a>).</li>
@@ -479,7 +488,7 @@ vendor/bin/zamu</code></pre>
                 <h2 id="browser-sdk-h">Browser SDK</h2>
                 <h3>Loading</h3>
 <pre class="code"><code>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
-                <p><code>data-auto-init</code> starts Zamu with options from <code>data-</code> attributes. Without it, call <code>Zamu.init(options)</code> yourself. Load it before your own scripts.</p>
+                <p><code>data-auto-init</code> starts Zamu with options from <code>data-</code> attributes as soon as the script runs, so errors thrown by your scripts while the page loads are recorded. Without it, call <code>Zamu.init(options)</code> yourself. Load it in the <code>&lt;head&gt;</code>, before your own scripts.</p>
 
                 <h3>Options</h3>
                 <div class="table-wrap">
@@ -491,7 +500,7 @@ vendor/bin/zamu</code></pre>
                             <tr><td><code>environment</code></td><td><code>data-environment</code></td><td><code>'development'</code></td><td>Label printed in the console at start. Not stored.</td></tr>
                             <tr><td><code>sampleRate</code></td><td><code>data-sample-rate</code></td><td><code>1.0</code></td><td>Share of batches sent, from 0 to 1.</td></tr>
                             <tr><td><code>batchSize</code></td><td><code>data-batch-size</code></td><td><code>10</code></td><td>Send when this many events are waiting.</td></tr>
-                            <tr><td><code>batchTimeout</code></td><td><code>data-batch-timeout</code></td><td><code>5000</code></td><td>Send at the latest this many milliseconds after the first waiting event.</td></tr>
+                            <tr><td><code>batchTimeout</code></td><td><code>data-batch-timeout</code></td><td><code>5000</code></td><td>Send at the latest this many milliseconds after the first waiting event. Errors do not wait, and what is waiting is sent (with <code>navigator.sendBeacon()</code>) when the page is hidden or left.</td></tr>
                             <tr><td><code>enableAutoCapture</code></td><td><code>data-enable-auto-capture</code></td><td><code>true</code></td><td>Clicks and form submissions.</td></tr>
                             <tr><td><code>enableErrors</code></td><td><code>data-enable-errors</code></td><td><code>true</code></td><td>JavaScript errors and unhandled promise rejections.</td></tr>
                             <tr><td><code>enableConsoleCapture</code></td><td><code>data-enable-console-capture</code></td><td><code>true</code></td><td><code>console.error</code> and <code>console.warn</code> (with <code>enableErrors</code>).</td></tr>

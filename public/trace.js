@@ -133,14 +133,30 @@ const Zamu = (() => {
     }
 
     /**
-     * Send traces to backend
+     * Send traces to backend. leaving: the page is being hidden or left.
      */
-    function sendTraces(traces) {
+    function sendTraces(traces, leaving = false) {
         if (traces.length === 0) return Promise.resolve();
 
         // Apply sample rate
         if (config.sampleRate < 1.0 && Math.random() > config.sampleRate) {
             return Promise.resolve();
+        }
+
+        const body = JSON.stringify(traces);
+
+        // The page is being hidden or left: a plain fetch() would be cancelled
+        // with the page. sendBeacon() survives it; it sends text/plain, which
+        // the collector reads as JSON all the same (each event carries its
+        // trace ID and app).
+        if (leaving && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+            try {
+                if (navigator.sendBeacon(config.collectUrl, new Blob([body], { type: 'text/plain' }))) {
+                    return Promise.resolve();
+                }
+            } catch (e) {
+                // Fall back to fetch with keepalive.
+            }
         }
 
         const fetchFn = _originalFetch || window.fetch;
@@ -153,7 +169,8 @@ const Zamu = (() => {
                 'X-Trace-ID': getTraceId(),
                 ...(config.appId ? { 'X-App-ID': config.appId } : {}),
             },
-            body: JSON.stringify(traces),
+            body,
+            keepalive: leaving,
         })
             .then(response => {
                 _isSendingTrace = false;
@@ -212,7 +229,7 @@ const Zamu = (() => {
     /**
      * Send batched traces
      */
-    function flushBatch() {
+    function flushBatch(leaving = false) {
         if (batchTimer) {
             clearTimeout(batchTimer);
             batchTimer = null;
@@ -223,7 +240,7 @@ const Zamu = (() => {
             traceBatch = [];
             totalEventsSent += batch.length;
             lastFlushTime = new Date().toISOString();
-            sendTraces(batch);
+            sendTraces(batch, leaving);
             _notifyListeners('flush', {
                 batchSize: batch.length,
                 totalSent: totalEventsSent,
@@ -456,7 +473,9 @@ const Zamu = (() => {
                     colno: event.colno,
                 },
             };
+            // Send errors at once: the page may be about to break or be left.
             addToBatch(error_event);
+            flushBatch();
         });
 
         window.addEventListener('unhandledrejection', (event) => {
@@ -472,6 +491,7 @@ const Zamu = (() => {
                 metadata: {},
             };
             addToBatch(error_event);
+            flushBatch();
         });
     }
 
@@ -796,7 +816,12 @@ const Zamu = (() => {
      * Flush remaining traces before unload
      */
     function setupUnloadHandler() {
-        window.addEventListener('beforeunload', flushBatch);
+        // pagehide also fires when the page goes into the back/forward cache,
+        // and hidden covers a closed tab on mobile, where pagehide may not fire.
+        window.addEventListener('pagehide', () => flushBatch(true));
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') flushBatch(true);
+        });
     }
 
     /**
@@ -985,9 +1010,10 @@ const Zamu = (() => {
     };
 })();
 
-// Auto-initialize if data attribute is present
-document.addEventListener('DOMContentLoaded', () => {
-    const script = _zamuScript || document.querySelector('script[src*="trace.js"]');
+// Auto-initialize if data attribute is present: as soon as the script runs,
+// so errors thrown by the page's own scripts while it loads are recorded.
+// Without document.currentScript (rare), wait for the page to find the tag.
+function _zamuAutoInit(script) {
     if (script?.hasAttribute('data-auto-init')) {
         const boolAttr = (name, def) => {
             const v = script.getAttribute(name);
@@ -1013,4 +1039,12 @@ document.addEventListener('DOMContentLoaded', () => {
             enableSourceCapture: boolAttr('data-enable-source-capture', true),
         });
     }
-});
+}
+
+if (_zamuScript) {
+    _zamuAutoInit(_zamuScript);
+} else {
+    document.addEventListener('DOMContentLoaded', () => {
+        _zamuAutoInit(document.querySelector('script[src*="trace.js"]'));
+    });
+}
