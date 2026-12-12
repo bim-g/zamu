@@ -24,7 +24,7 @@ $results = [];
 try {
     Zamu::recordAction('page_load', ['page' => 'example-php', 'method' => $_SERVER['REQUEST_METHOD']]);
     $results['recordAction'] = ['success' => true, 'msg' => 'Action "page_load" recorded'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordAction'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -32,7 +32,7 @@ try {
 try {
     Zamu::recordEvent('custom', 'user_signup', ['plan' => 'premium', 'source' => 'landing_page']);
     $results['recordEvent'] = ['success' => true, 'msg' => 'Event "user_signup" recorded'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordEvent'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -44,7 +44,7 @@ try {
         ['gateway' => 'stripe', 'amount' => 99.99, 'currency' => 'USD']
     );
     $results['recordError'] = ['success' => true, 'msg' => 'Error "Payment gateway timeout" recorded'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordError'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -57,7 +57,7 @@ try {
         null   // no error
     );
     $results['recordQuery'] = ['success' => true, 'msg' => 'Query recorded (2.34ms, 1 row)'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordQuery'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -72,7 +72,7 @@ try {
         null    // no error
     );
     $results['recordApiCall'] = ['success' => true, 'msg' => 'API call to /users/123 recorded (200, 145.7ms)'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordApiCall'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -84,7 +84,7 @@ try {
         return ['rows' => 42, 'total' => 1250.00];
     }, ['report_type' => 'monthly_sales']);
     $results['trace'] = ['success' => true, 'msg' => 'Wrapped operation completed: ' . json_encode($result)];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['trace'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -97,7 +97,7 @@ try {
         'SQLSTATE[23000]: Integrity constraint violation: UNIQUE constraint failed'
     );
     $results['recordQueryError'] = ['success' => true, 'msg' => 'Failed query recorded with error'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordQueryError'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -112,7 +112,7 @@ try {
         'Service Unavailable: payment gateway down'
     );
     $results['recordApiCallError'] = ['success' => true, 'msg' => 'Failed API call recorded (503)'];
-} catch (Exception $e) {
+} catch (\Throwable $e) {
     $results['recordApiCallError'] = ['success' => false, 'msg' => $e->getMessage()];
 }
 
@@ -352,7 +352,7 @@ function statusBadge($success)
                 <h4><?= statusBadge($results['recordError']['success']) ?> recordError()</h4>
                 <div class="code-snippet">try {
                     $gateway->charge($amount);
-                    } catch (Exception $e) {
+                    } catch (\Throwable $e) {
                     Zamu::recordError(
                     $e->getMessage(),
                     $e->getTraceAsString(),

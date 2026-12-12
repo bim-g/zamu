@@ -2,7 +2,7 @@
 
 namespace Wepesi\Zamu;
 
-use Exception;
+use Throwable;
 
 
 /**
@@ -101,7 +101,7 @@ class Tracer
 
             $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, $action, $durationMs, $this->appId);
             $this->storeEvent('action', $action, $durationMs, $metadata);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             // Silently fail to avoid breaking the application
             error_log("Trace recording failed: " . $e->getMessage());
         }
@@ -119,7 +119,7 @@ class Tracer
             $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, null, null, $this->appId);
             $this->storeEvent('error', $errorMessage, $this->getElapsedMs(), $metadata, $errorMessage, $errorStack);
             $this->database->markTraceError($this->getTraceId(), $errorMessage, $errorStack);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log("Error trace recording failed: " . $e->getMessage());
         }
 
@@ -134,7 +134,7 @@ class Tracer
         try {
             $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, null, null, $this->appId);
             $this->storeEvent($eventType, $eventName, $this->getElapsedMs(), $metadata);
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log("Event recording failed: " . $e->getMessage());
         }
 
@@ -175,7 +175,7 @@ class Tracer
                 $rowsAffected,
                 $error
             );
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log("Query trace recording failed: " . $e->getMessage());
         }
 
@@ -204,7 +204,7 @@ class Tracer
                 $responseSize,
                 $error
             );
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             error_log("API call trace recording failed: " . $e->getMessage());
         }
 
@@ -230,7 +230,7 @@ class Tracer
             $duration = (microtime(true) - $start) * 1000;
             $this->recordAction($name, $metadata, $duration);
             return $result;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $duration = (microtime(true) - $start) * 1000;
             $this->recordError($e->getMessage(), $e->getTraceAsString(), $metadata);
             throw $e;
@@ -252,7 +252,7 @@ class Tracer
             }
             $this->recordQuery($query, $duration, $rowsAffected);
             return $result;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $duration = (microtime(true) - $start) * 1000;
             $this->recordQuery($query, $duration, null, $e->getMessage());
             throw $e;
@@ -272,7 +272,7 @@ class Tracer
             $responseSize = isset($result['content']) ? strlen($result['content']) : 0;
             $this->recordApiCall($url, 'GET', $statusCode, $duration, $responseSize);
             return $result;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             $duration = (microtime(true) - $start) * 1000;
             $this->recordApiCall($url, 'GET', 0, $duration, null, $e->getMessage());
             throw $e;

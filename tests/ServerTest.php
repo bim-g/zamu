@@ -183,6 +183,19 @@ final class ServerTest extends TestCase
         self::assertSame(400, $response['status']);
     }
 
+    public function testAPhpErrorIsAnsweredWithJson(): void
+    {
+        // A batch item that is not an object makes the X-App-ID handling fail
+        // with a TypeError, not an Exception.
+        $response = $this->request('POST', '/api/trace-collector', '["abc"]', [
+            'Content-Type' => 'application/json',
+            'X-App-ID' => 'shop',
+        ]);
+
+        self::assertSame(500, $response['status']);
+        self::assertSame('Internal Server Error', $this->json($response)['error']);
+    }
+
     public function testUnknownTraceAndEndpointAre404(): void
     {
         self::assertSame(404, $this->request('GET', '/api/traces/ffff0000-1')['status']);
