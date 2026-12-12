@@ -32,7 +32,16 @@ jobs:
     - name: Install the library
       run: composer install --no-dev --prefer-dist --no-progress
 
-    - name: Build the site (records the demo traces with the real library)
+    - name: Set up Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: "24"
+        cache: npm
+
+    - name: Install VitePress
+      run: npm ci --no-audit --no-fund
+
+    - name: Build the site (documentation pages, landing page, and the demo recorded with the real library)
       run: bash docs/build.sh _site
 
     - name: Upload the site

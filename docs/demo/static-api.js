@@ -68,7 +68,7 @@
                 + 'max-width:calc(100% - 32px);padding:10px 16px;border-radius:8px;background:#1f2328;color:#fff;'
                 + 'font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25)';
             note.innerHTML = 'Demo: sample traces recorded when this site was built. '
-                + '<a href="https://github.com/bim-g/zamu/blob/master/docs/setup.md" style="color:#9ecbff">Run Zamu</a> to see your own.';
+                + '<a href="../setup.html" style="color:#9ecbff">Run Zamu</a> to see your own.';
             document.body.appendChild(note);
         });
     }

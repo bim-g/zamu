@@ -1,0 +1,14 @@
+{
+  "name": "zamu-docs",
+  "private": true,
+  "description": "Builds Zamu's website: the documentation (docs/*.md, with VitePress), the landing page and the live demo.",
+  "type": "module",
+  "scripts": {
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}
