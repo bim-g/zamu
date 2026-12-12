@@ -1,34 +1,41 @@
 # Zamu
 
-Zamu follows what happens when someone uses your PHP app, from the browser to the server, and shows it in a dashboard on your machine.
+Zamu shows you what happened when someone used your PHP app: the click in the browser, the request it sent, what PHP did with it, and what went wrong, on one timeline, on your machine.
 
-A page that loads Zamu's script gets a trace ID. Every `fetch()` and `XMLHttpRequest` the page makes carries it in an `X-Trace-ID` header, and the PHP side records its actions, errors, database queries and API calls under the same ID. One trace then shows the click, the request, what PHP did and what went wrong, in order.
+**[Live demo](https://bim-g.github.io/zamu/demo/dashboard.html)** | **[Documentation](https://bim-g.github.io/zamu/documentation.html)**
 
-Everything is stored in a SQLite file. There is no service to sign up for and nothing leaves your machine.
+![The timeline of a failed checkout: the click, the PHP action, the payment exception and the failed request, in order](docs/images/trace.png)
 
-## Local development only
+*A shopper clicks "Place order"; PHP runs `place_order`, the payment gateway times out, PHP records the exception, and the page gets an HTTP 500. Browser events and PHP events (marked "PHP") share one trace.*
 
-Zamu is a debugging tool for your own machine. **It has no authentication**: anyone who can reach its server can read every trace, and delete traces with `POST /api/cleanup`. The traces contain URLs, request details, error messages, stack traces and SQL queries.
+## How it works
 
-- `vendor/bin/zamu` listens on `localhost` only. Keep it that way.
-- Install Zamu as a development dependency (`--dev`) and never deploy its `public/` folder to a server others can reach.
+1. A small script, `trace.js`, gives each page view a trace ID and records what happens in the browser.
+2. Every `fetch()` and `XMLHttpRequest` the page makes carries that ID in an `X-Trace-ID` header.
+3. In PHP, `Zamu::init()` reads the header, so what you record in PHP joins the same trace.
+4. Both sides write to one SQLite file, and Zamu's dashboard shows it.
+
+There is no service to sign up for, and nothing leaves your machine.
+
+## For local development only
+
+**Zamu has no authentication.** Anyone who can reach its server can read every trace and delete traces, and traces contain URLs, request details, error messages, stack traces and SQL queries. So:
+
+- Install it as a development dependency (`--dev`). It is not there in production.
+- Keep `vendor/bin/zamu` on `localhost`, as it is by default, and never deploy Zamu's `public/` folder.
+- Do not call Zamu from production code: see [Before you use it in a real app](#before-you-use-it-in-a-real-app).
 
 ## Requirements
 
-- PHP 8.0 or newer, with the `pdo_sqlite` extension
+- PHP 8.0 or newer, with the `pdo_sqlite` extension (check with `php -m`)
 - Composer
 
-## Install
+## Quick start
+
+**1. Install Zamu and start it.** Leave the command running: it serves the dashboard, the browser script, and the collector the script sends its events to.
 
 ```bash
 composer require --dev wepesi/zamu
-```
-
-## Use it in two minutes
-
-**1. Start Zamu** (dashboard and collector) in a terminal and leave it running:
-
-```bash
 vendor/bin/zamu
 ```
 
@@ -39,7 +46,7 @@ Zamu is running on http://localhost:8000
   Browser SDK: <script src="http://localhost:8000/trace.js" data-auto-init></script>
 ```
 
-Use `--port=9000` if port 8000 is taken.
+Port 8000 taken? Run `vendor/bin/zamu --port=9000`, and use port 9000 in the script address below.
 
 **2. Add the script to your pages**, in the `<head>`, before your own scripts:
 
@@ -47,38 +54,43 @@ Use `--port=9000` if port 8000 is taken.
 <script src="http://localhost:8000/trace.js" data-auto-init></script>
 ```
 
-From now on clicks, form submissions, JavaScript errors, `fetch()` and XHR requests and Web Vitals are recorded, and each request carries the page's trace ID.
+Reload a page: the browser console says "Zamu monitoring initialized". Clicks, form submissions, JavaScript errors, requests and Web Vitals are now recorded.
 
-**3. Record what PHP does**, at the start of each request:
+**3. Record what PHP does.** Start Zamu once per request, where every request begins (your `public/index.php`, for example), then record what you want to see:
 
 ```php
+require __DIR__ . '/../vendor/autoload.php';
+
 use Wepesi\Zamu\Zamu;
 
-require 'vendor/autoload.php';
-
-Zamu::init(['component' => 'OrderController']); // picks up the browser's X-Trace-ID
+Zamu::init(['component' => 'CheckoutController']); // joins the trace of the page that sent the request
 
 Zamu::recordAction('place_order', ['order_id' => $orderId]);
 
-$rows = Zamu::traceQuery('SELECT * FROM stock WHERE sku = ?', function () use ($pdo, $sku) {
-    $statement = $pdo->prepare('SELECT * FROM stock WHERE sku = ?');
-    $statement->execute([$sku]);
-    return $statement;
-});
-
 try {
-    $gateway->charge($amount);
+    $gateway->charge($order);
 } catch (\Throwable $e) {
-    Zamu::recordException($e);
+    Zamu::recordException($e); // the message, class, file, line and stack trace
     throw $e;
 }
 ```
 
-**4. Open the dashboard** at <http://localhost:8000/dashboard.html>, pick a trace, and read the browser's and PHP's events on one timeline.
+**4. Open the dashboard** at <http://localhost:8000/dashboard.html>, use your app, and pick a trace. The browser sends its events in batches, so they can take up to five seconds to appear.
+
+That is all you need to start. The PHP SDK can also record queries (`Zamu::traceQuery()`), calls to other APIs (`Zamu::recordApiCall()`) and timed blocks of code (`Zamu::trace()`): see the [PHP SDK reference](https://bim-g.github.io/zamu/documentation.html#php-sdk).
+
+## Before you use it in a real app
+
+- **Production.** Zamu is a development dependency, so the `Zamu` class does not exist in production, and an unguarded `Zamu::init()` would stop your app there. Call Zamu only from code that runs in development (a middleware or listener registered locally), or check `class_exists(\Wepesi\Zamu\Zamu::class)` first. Print the script tag in development only. [Examples](https://bim-g.github.io/zamu/documentation.html#production).
+- **Links and classic forms start a new trace.** Only `fetch()` and `XMLHttpRequest` carry the trace ID. A link or a form submitted without JavaScript loads a new page: PHP then records into a new trace.
+- **An API on another port must allow the header.** If your pages and your PHP API are on different origins (a Vite server on `localhost:5173` and PHP on `localhost:8080`, say), the API must allow the header with `Access-Control-Allow-Headers: Content-Type, X-Trace-ID, X-App-ID`. [Example](https://bim-g.github.io/zamu/documentation.html#other-origin).
+- **One database for both sides.** Your app and `vendor/bin/zamu` must use the same SQLite file: see [Where traces are stored](#where-traces-are-stored).
+
+The documentation has setups for [frameworks](https://bim-g.github.io/zamu/documentation.html#frameworks) (PSR-15 and Laravel middleware), [background jobs](https://bim-g.github.io/zamu/documentation.html#jobs) and [several apps](https://bim-g.github.io/zamu/documentation.html#apps), and a [troubleshooting](https://bim-g.github.io/zamu/documentation.html#troubleshooting) guide.
 
 ## With Hitilafu
 
-[Hitilafu](https://github.com/bim-g/hitilafu) shows PHP errors as a detailed page. Report each error it handles to Zamu with one line, after `Zamu::init()`:
+[Hitilafu](https://github.com/bim-g/hitilafu) shows PHP errors as a detailed page. Report every error it handles to Zamu, and link its error page to the trace:
 
 ```php
 use Wepesi\Hitilafu\Hitilafu;
@@ -91,15 +103,22 @@ Hitilafu::register()
     ->setTraceUrl('http://localhost:8000/trace-detail.html?id=%id');
 ```
 
-The exception then appears in the trace with the click and the request that caused it. With `setTraceUrl()` (Hitilafu 0.3 or newer), the error page shows the request's trace ID as a link to that trace in Zamu.
+The exception then appears in the trace with the click and the request that caused it, and the error page shows the trace ID as a link to it. `setTraceUrl()` needs Hitilafu 0.3 or newer.
 
 ## Where traces are stored
 
-By default in `data/traces.sqlite` inside the Zamu package, both for `vendor/bin/zamu` and for `Zamu::init()`, so the two always use the same file. To keep traces somewhere else, for example outside `vendor/`, set the `ZAMU_DATABASE` environment variable to a file path. Your app and `vendor/bin/zamu` must both see the same value.
+In one SQLite file: by default `data/traces.sqlite` inside the Zamu package, for both `vendor/bin/zamu` and `Zamu::init()`. `vendor/bin/zamu` prints the file it uses.
 
-Old traces are deleted with the dashboard's cleanup button, after `database.retention_days` (30 by default, in `config/config.json`).
+That file is inside `vendor/`, where a reinstall can remove it. To keep traces elsewhere, set the `ZAMU_DATABASE` environment variable to a file path, in the terminal that runs `vendor/bin/zamu` and in your app's environment:
 
-## Examples
+```bash
+export ZAMU_DATABASE="$PWD/var/zamu/traces.sqlite"
+vendor/bin/zamu
+```
+
+Old traces are deleted by the cleanup button in the dashboard's Export tab, after 30 days by default ([configuration](https://bim-g.github.io/zamu/documentation.html#configuration)).
+
+## Try it without an app
 
 With `vendor/bin/zamu` running:
 
@@ -109,15 +128,20 @@ With `vendor/bin/zamu` running:
 
 ## Documentation
 
-The [documentation site](https://bim-g.github.io/zamu/) has a live demo, setups for real apps (frameworks, a frontend on another port, background jobs), troubleshooting, and the full reference: the command, the configuration, the browser SDK, the PHP SDK, the HTTP API and the stored data. Its source is in [docs/](docs/); `bash docs/build.sh` builds it into `_site/`.
+The [documentation site](https://bim-g.github.io/zamu/) has the live demo, setups for real apps, troubleshooting, and the full reference: the command, the configuration, the browser SDK, the PHP SDK, the HTTP API and the stored data.
 
 ## Development
 
 ```bash
+git clone https://github.com/bim-g/zamu.git
+cd zamu
 composer install
-composer test      # PHPUnit, PHP 8.1+
-composer test-js   # trace.js, Node.js 22+
+composer test        # PHPUnit, PHP 8.1 or newer
+composer test-js     # the browser SDK, Node.js 22 or newer
+bash docs/build.sh   # the documentation site, into _site/
 ```
+
+The site's source is in [docs/](docs/). Report problems and ideas in the [issue tracker](https://github.com/bim-g/zamu/issues).
 
 ## License
 
