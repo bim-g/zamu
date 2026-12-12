@@ -206,7 +206,7 @@
     <div class="container">
         <div class="header">
             <h1>Zamu Monitoring</h1>
-            <p>Lightweight, Self-Hosted Observability</p>
+            <p>Follow a browser action to what PHP did, on your machine</p>
         </div>
 
         <div class="content">
@@ -217,73 +217,58 @@
             <div class="grid">
                 <a href="/dashboard.html" class="card">
                     <h3>Dashboard</h3>
-                    <p>View and analyze all collected traces in real-time</p>
+                    <p>Browse traces, errors, slow requests and Web Vitals</p>
                 </a>
 
-                <a href="/public/demo.html" class="card">
+                <a href="/demo.html" class="card">
                     <h3>Demo App</h3>
-                    <p>Try the interactive demo and test the system</p>
+                    <p>Click around and watch the browser and PHP fill one trace</p>
                 </a>
 
-                <a href="/docs/README.md" class="card">
-                    <h3>Documentation</h3>
-                    <p>Complete API reference and setup guides</p>
-                </a>
-
-                <a href="/docs/EXAMPLES.md" class="card">
-                    <h3>Code Examples</h3>
-                    <p>Real-world usage examples for frontend and backend</p>
-                </a>
-
-                <a href="/public/example-js.html" class="card">
+                <a href="/example-js.html" class="card">
                     <h3>JS Example</h3>
-                    <p>JavaScript SDK integration reference with live examples</p>
+                    <p>The browser SDK, call by call</p>
                 </a>
 
-                <a href="/public/example-php.php" class="card">
+                <a href="/example-php.php" class="card">
                     <h3>PHP Example</h3>
-                    <p>PHP Tracer integration reference with live examples</p>
+                    <p>The PHP SDK, call by call</p>
                 </a>
 
-                <a href="/QUICKSTART.md" class="card">
-                    <h3>Quick Start</h3>
-                    <p>Get up and running in 5 minutes</p>
+                <a href="https://github.com/bim-g/zamu/blob/master/README.md" class="card">
+                    <h3>Getting Started</h3>
+                    <p>Install Zamu and trace your app in two minutes</p>
                 </a>
 
-                <a href="/api/health" class="card">
-                    <h3>API Health</h3>
-                    <p>Check backend API status and version</p>
+                <a href="https://github.com/bim-g/zamu/blob/master/docs/reference.md" class="card">
+                    <h3>Reference</h3>
+                    <p>Options, methods, HTTP API and stored data</p>
                 </a>
             </div>
 
             <div class="features">
-                <h2>Key Features</h2>
+                <h2>What Zamu Records</h2>
 
                 <div class="feature-list">
-                    <div class="feature-item">Frontend interaction tracking</div>
-                    <div class="feature-item">Backend instrumentation</div>
-                    <div class="feature-item">Database query monitoring</div>
-                    <div class="feature-item">API call tracing</div>
-                    <div class="feature-item">Error tracking</div>
-                    <div class="feature-item">Performance metrics</div>
-                    <div class="feature-item">Distributed tracing</div>
-                    <div class="feature-item">SQLite storage</div>
-                    <div class="feature-item">No external dependencies</div>
-                    <div class="feature-item">JSON/CSV export</div>
-                    <div class="feature-item">Auto-cleanup policies</div>
-                    <div class="feature-item">Full-text search</div>
+                    <div class="feature-item">Clicks and form submissions</div>
+                    <div class="feature-item">fetch() and XHR requests, with their errors</div>
+                    <div class="feature-item">JavaScript errors and console errors</div>
+                    <div class="feature-item">Web Vitals and long tasks</div>
+                    <div class="feature-item">PHP actions and errors</div>
+                    <div class="feature-item">Database queries and external API calls</div>
+                    <div class="feature-item">Browser and PHP linked by X-Trace-ID</div>
+                    <div class="feature-item">Stored in a local SQLite file</div>
                 </div>
 
                 <div class="quick-links">
                     <h3>Quick Links</h3>
                     <div class="links-grid">
                         <a href="/dashboard.html" class="link">View Dashboard</a>
-                        <a href="/public/demo.html" class="link">Try Demo</a>
-                        <a href="/QUICKSTART.md" class="link">Quick Start</a>
-                        <a href="/docs/README.md" class="link">API Docs</a>
-                        <a href="/docs/EXAMPLES.md" class="link">Examples</a>
-                        <a href="/public/example-js.html" class="link">JS Example</a>
-                        <a href="/public/example-php.php" class="link">PHP Example</a>
+                        <a href="/demo.html" class="link">Try Demo</a>
+                        <a href="/example-js.html" class="link">JS Example</a>
+                        <a href="/example-php.php" class="link">PHP Example</a>
+                        <a href="https://github.com/bim-g/zamu/blob/master/README.md" class="link">Getting Started</a>
+                        <a href="https://github.com/bim-g/zamu/blob/master/docs/reference.md" class="link">Reference</a>
                         <a href="/api/health" class="link">API Status</a>
                     </div>
                 </div>
@@ -291,8 +276,8 @@
         </div>
 
         <div class="footer">
-            <p><strong>Zamu Monitoring v1.0.0</strong> — Lightweight, Self-Hosted Observability</p>
-            <p style="margin-top: 10px; opacity: 0.7;">Running on PHP {{ PHP_VERSION }} | Database: SQLite</p>
+            <p><strong>Zamu</strong> - local tracing for PHP apps</p>
+            <p style="margin-top: 10px; opacity: 0.7;">For local development only: Zamu has no authentication.</p>
         </div>
     </div>
 
@@ -308,13 +293,6 @@
             enableWebVitals: true
         });
 
-        // Simple auto-redirect for markdown files
-        document.querySelectorAll('a[href$=".md"]').forEach(link => {
-            link.addEventListener('click', (e) => {
-                // Browser will handle markdown files naturally or show them as text
-                // No need to prevent default
-            });
-        });
     </script>
 </body>
 
