@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Documentation: Zamu</title>
-    <meta name="description" content="How to install and use Zamu to trace PHP apps from the browser to the server: setups for plain PHP, frameworks, separate frontends and background jobs, troubleshooting, and the full reference.">
+    <meta name="description" content="How to set up Zamu to trace PHP apps from the browser to the server: install, the browser script, Zamu::init() and its options, what is recorded by itself, what to record, setups for real apps, troubleshooting, and the full reference.">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,21 +27,27 @@
 
     <div class="docs">
         <nav class="toc" aria-label="On this page">
-            <p class="toc__group">Getting started</p>
+            <p class="toc__group">Set up</p>
             <ol>
                 <li><a href="#local-only">Local development only</a></li>
                 <li><a href="#requirements">Requirements</a></li>
-                <li><a href="#quick-start">Quick start</a></li>
-                <li><a href="#how-it-works">How a trace is built</a></li>
+                <li><a href="#how-it-works">How it works</a></li>
+                <li><a href="#install">1. Install and start</a></li>
+                <li><a href="#browser-setup">2. Set up the browser</a></li>
+                <li><a href="#php-setup">3. Set up PHP</a></li>
+                <li><a href="#check">4. Check that it works</a></li>
             </ol>
-            <p class="toc__group">Using it in your app</p>
+            <p class="toc__group">Record more</p>
             <ol>
-                <li><a href="#plain-php">A plain PHP app</a></li>
+                <li><a href="#record-browser">In the browser</a></li>
+                <li><a href="#record-php">In PHP</a></li>
+            </ol>
+            <p class="toc__group">In a real app</p>
+            <ol>
                 <li><a href="#production">Keeping it out of production</a></li>
                 <li><a href="#frameworks">Frameworks</a></li>
                 <li><a href="#other-origin">A frontend on another port</a></li>
                 <li><a href="#jobs">Background jobs and scripts</a></li>
-                <li><a href="#browser-events">Your own browser events</a></li>
                 <li><a href="#apps">Several apps</a></li>
                 <li><a href="#hitilafu">With Hitilafu</a></li>
                 <li><a href="#storage">Where traces are stored</a></li>
@@ -64,9 +70,9 @@
 
         <main id="main" class="article">
             <h1>Documentation</h1>
-            <p>Zamu follows what happens when someone uses your PHP app: the click in the browser, the request it sent, what PHP did with it and what went wrong, on one timeline. This page shows how to set it up in a real app, then lists everything it can do. To see the result first, open the <a href="demo/dashboard.html">live demo</a>.</p>
+            <p>Zamu follows what happens when someone uses your PHP app: the click in the browser, the request it sent, what PHP did with it and what went wrong, on one timeline. Set it up in four steps: start Zamu, add one script tag to your pages, start Zamu in PHP, and check that it works. Then decide what else PHP should record. To see the result first, open the <a href="demo/dashboard.html">live demo</a>.</p>
 
-            <!-- Getting started ---------------------------------------------------- -->
+            <!-- Set up ---------------------------------------------------------------- -->
 
             <section id="local-only" aria-labelledby="local-only-h">
                 <h2 id="local-only-h">Local development only</h2>
@@ -89,53 +95,25 @@
                 </ul>
             </section>
 
-            <section id="quick-start" aria-labelledby="quick-start-h">
-                <h2 id="quick-start-h">Quick start</h2>
-                <p><strong>1. Install Zamu and start it</strong> in a terminal. Leave it running: it serves the dashboard, the browser script and the collector the script sends its events to.</p>
-<pre class="code"><code>composer require --dev wepesi/zamu
-vendor/bin/zamu</code></pre>
-<pre class="code"><code>Zamu is running on http://localhost:8765
-  Dashboard:   http://localhost:8765/dashboard.html
-  Database:    /path/to/your-app/vendor/wepesi/zamu/data/traces.sqlite
-  Browser SDK: &lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
-                <p>Port 8765 taken? Zamu stops and names a free port. Use <code>vendor/bin/zamu --port=8766</code>, say, and the same port in the script address below. Each project that runs Zamu at the same time needs its own port.</p>
-
-                <p><strong>2. Add the script to your pages</strong>, in the <code>&lt;head&gt;</code>, before your own scripts so that their requests and errors are captured:</p>
-<pre class="code"><code><mark>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
-                <p>Reload the page: the browser console shows "Zamu monitoring initialized". Clicks, form submissions, JavaScript errors, requests and Web Vitals are now recorded.</p>
-
-                <p><strong>3. Record what PHP does.</strong> Call <code>Zamu::init()</code> once at the start of each request, then record what is worth seeing:</p>
-<pre class="code"><code>use Wepesi\Zamu\Zamu;
-
-require __DIR__ . '/vendor/autoload.php';
-
-<mark>Zamu::init(['component' =&gt; 'OrderController']);</mark> <span class="c">// joins the trace of the page that sent the request</span>
-
-Zamu::recordAction('place_order', ['order_id' =&gt; $orderId]);
-
-$statement = Zamu::traceQuery('SELECT * FROM stock WHERE sku = ?', function () use ($pdo, $sku) {
-    $statement = $pdo-&gt;prepare('SELECT * FROM stock WHERE sku = ?');
-    $statement-&gt;execute([$sku]);
-    return $statement;
-});
-
-try {
-    $gateway-&gt;charge($amount);
-} catch (\Throwable $e) {
-    Zamu::recordException($e);
-    throw $e;
-}</code></pre>
-
-                <p><strong>4. Open the dashboard</strong> at <code>http://localhost:8765/dashboard.html</code>. Use your app, then pick a trace: the page's events and PHP's events (marked "PHP") are on one timeline. The browser sends its events in batches, so they can take up to five seconds to appear. Errors are sent at once, and what is waiting is sent when the page is hidden or left.</p>
-            </section>
-
             <section id="how-it-works" aria-labelledby="how-it-works-h">
-                <h2 id="how-it-works-h">How a trace is built</h2>
+                <h2 id="how-it-works-h">How it works</h2>
+                <p>Zamu has three parts. Each setup step below deals with one of them.</p>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Part</th><th>What it does</th><th>What it records by itself</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>vendor/bin/zamu</code></td><td>A small server on your machine: the dashboard, the browser script, and the collector the script sends its events to.</td><td>Nothing: it stores what the browser sends.</td></tr>
+                            <tr><td><code>trace.js</code> in your pages</td><td>Gives each page view a trace ID, records what happens in the page, and adds the trace ID to the page's requests.</td><td><strong>Most things</strong>: clicks, forms, requests, JavaScript errors, Web Vitals.</td></tr>
+                            <tr><td><code>Zamu::init()</code> in PHP</td><td>Joins the request to the trace of the page that sent it, and opens the trace database.</td><td><strong>Nothing</strong>: PHP records only what you ask it to.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>A trace is built like this:</p>
                 <ol>
                     <li><code>trace.js</code> creates a trace ID when the page loads, for example <code>3f9a1c0b7e2d4a56-1765497600000</code>. Every event of that page view belongs to it.</li>
                     <li>Every <code>fetch()</code> and <code>XMLHttpRequest</code> the page makes carries the ID in an <code>X-Trace-ID</code> header.</li>
                     <li><code>Zamu::init()</code> reads that header, so what PHP records lands in the same trace.</li>
-                    <li>The browser sends its events to Zamu's collector in batches; PHP writes straight to the same SQLite file.</li>
+                    <li>The browser sends its events to Zamu's collector; PHP writes straight to the same SQLite file. The dashboard reads that file.</li>
                 </ol>
                 <div class="note">
                     <p>Only <code>fetch()</code> and <code>XMLHttpRequest</code> carry the trace ID. A link or a classic form submission loads a new page: PHP then records into a new trace, and the new page starts another one. To follow a form from the click to PHP, submit it with <code>fetch()</code>.</p>
@@ -143,25 +121,209 @@ try {
                 <p>The trace itself (its source, component, first action and app) is created by whichever side records first and never replaced: the other side only fills what is still empty.</p>
             </section>
 
-            <!-- Using it in your app ------------------------------------------------ -->
+            <section id="install" aria-labelledby="install-h">
+                <h2 id="install-h">1. Install and start</h2>
+<pre class="code"><code>composer require --dev wepesi/zamu
+vendor/bin/zamu</code></pre>
+<pre class="code"><code>Zamu is running on http://localhost:8765
+  Project:     your-app
+  Dashboard:   http://localhost:8765/dashboard.html
+  Database:    /path/to/your-app/vendor/wepesi/zamu/data/traces.sqlite
+  Browser SDK: &lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
+                <p>Leave it running while you work. It prints the dashboard address, the database file, and the script tag for the next step.</p>
+                <p>Port 8765 taken? Zamu stops and names a free port. Use <code>vendor/bin/zamu --port=8766</code>, say, and the same port in the script address. Each project that runs Zamu at the same time needs its own port. The <a href="#command">command line reference</a> has the details.</p>
+            </section>
 
-            <section id="plain-php" aria-labelledby="plain-php-h">
-                <h2 id="plain-php-h">A plain PHP app</h2>
-                <p>With a front controller (one <code>index.php</code> that every request goes through), start Zamu there, and name the component after the part of the app that handles the request:</p>
+            <section id="browser-setup" aria-labelledby="browser-setup-h">
+                <h2 id="browser-setup-h">2. Set up the browser</h2>
+                <p>Add the script to every page you want to follow, in the <code>&lt;head&gt;</code>, before your own scripts:</p>
+<pre class="code"><code><mark>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
+                <p>That is the whole setup. <code>data-auto-init</code> starts Zamu as soon as the script runs, which is why it goes before your scripts: their requests and errors are then seen from the start.</p>
+
+                <h3>What it records by itself</h3>
+                <ul>
+                    <li>clicks on buttons and links, and form submissions</li>
+                    <li>every <code>fetch()</code> and <code>XMLHttpRequest</code>, with its status and duration; status 400 or higher, network errors and timeouts as errors</li>
+                    <li>uncaught JavaScript errors and unhandled promise rejections, and <code>console.error()</code> / <code>console.warn()</code></li>
+                    <li>Web Vitals (FCP, LCP, CLS, INP, TTFB), long tasks and loaded resources</li>
+                    <li>the page load, the page being hidden or shown, and the browser context (screen, language, connection)</li>
+                </ul>
+                <p>Each event is stored with its app and the page address. Events are sent in batches (up to five seconds); errors are sent at once, and what is waiting is sent when the page is hidden or left. The full list is in <a href="#browser-sdk">What is captured</a>.</p>
+
+                <h3>Options</h3>
+                <p>Set options as <code>data-</code> attributes on the script tag. The one you will most often want is the app's name, when several apps send to one Zamu:</p>
+<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js" data-auto-init <mark>data-app-id="shop"</mark>&gt;&lt;/script&gt;</code></pre>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Option</th><th><code>data-</code> attribute</th><th>Default</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>appId</code></td><td><code>data-app-id</code></td><td>the page's host and port</td><td>App name stored with each event and sent to PHP in the <code>X-App-ID</code> header. See <a href="#apps">Several apps</a>.</td></tr>
+                            <tr><td><code>collectUrl</code></td><td><code>data-collect-url</code></td><td>the collector of the server that served <code>trace.js</code></td><td>Where events are sent.</td></tr>
+                            <tr><td><code>environment</code></td><td><code>data-environment</code></td><td><code>'development'</code></td><td>Label printed in the console at start. Not stored.</td></tr>
+                            <tr><td><code>enableAutoCapture</code></td><td><code>data-enable-auto-capture</code></td><td><code>true</code></td><td>Clicks and form submissions.</td></tr>
+                            <tr><td><code>enableErrors</code></td><td><code>data-enable-errors</code></td><td><code>true</code></td><td>JavaScript errors and unhandled promise rejections.</td></tr>
+                            <tr><td><code>enableConsoleCapture</code></td><td><code>data-enable-console-capture</code></td><td><code>true</code></td><td><code>console.error</code> and <code>console.warn</code> (with <code>enableErrors</code>).</td></tr>
+                            <tr><td><code>enablePerformance</code></td><td><code>data-enable-performance</code></td><td><code>true</code></td><td>Long tasks and loaded resources.</td></tr>
+                            <tr><td><code>enableWebVitals</code></td><td><code>data-enable-web-vitals</code></td><td><code>true</code></td><td>FCP, LCP, CLS, INP and TTFB (with <code>enablePerformance</code>).</td></tr>
+                            <tr><td><code>enableLifecycleTracking</code></td><td><code>data-enable-lifecycle-tracking</code></td><td><code>true</code></td><td>Page load and visibility changes.</td></tr>
+                            <tr><td><code>enableSourceCapture</code></td><td><code>data-enable-source-capture</code></td><td><code>true</code></td><td>File and line of the caller, for events recorded by hand and console messages.</td></tr>
+                            <tr><td><code>batchSize</code></td><td><code>data-batch-size</code></td><td><code>10</code></td><td>Send when this many events are waiting.</td></tr>
+                            <tr><td><code>batchTimeout</code></td><td><code>data-batch-timeout</code></td><td><code>5000</code></td><td>Send at the latest this many milliseconds after the first waiting event. Errors do not wait, and what is waiting is sent (with <code>navigator.sendBeacon()</code>) when the page is hidden or left.</td></tr>
+                            <tr><td><code>sampleRate</code></td><td><code>data-sample-rate</code></td><td><code>1.0</code></td><td>Share of batches sent, from 0 to 1.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>A boolean attribute is off when set to <code>false</code> or <code>0</code>. Requests and the browser context are always recorded.</p>
+
+                <h3>Starting it yourself</h3>
+                <p>Without <code>data-auto-init</code>, nothing happens until you call <code>Zamu.init()</code> with the same options, written in JavaScript. Do this to choose options in code, or to record only some pages:</p>
+<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+    <mark>Zamu.init({ appId: 'shop', enablePerformance: false });</mark>
+&lt;/script&gt;</code></pre>
+                <p>Call it once per page, before your own scripts run.</p>
+            </section>
+
+            <section id="php-setup" aria-labelledby="php-setup-h">
+                <h2 id="php-setup-h">3. Set up PHP</h2>
+                <p>Call <code>Zamu::init()</code> once per request, before anything you want to record. The best place is where every request starts: your front controller (<code>public/index.php</code>), or a middleware in a framework (see <a href="#frameworks">Frameworks</a>).</p>
 <pre class="code"><code><span class="c">// public/index.php</span>
 require __DIR__ . '/../vendor/autoload.php';
 
 use Wepesi\Zamu\Zamu;
 
-<mark>Zamu::init(['appId' =&gt; 'shop']);</mark>
+<mark>Zamu::init();</mark>
 
+<span class="c">// ... your app handles the request</span></code></pre>
+                <p>Without a front controller, call it at the top of each script, or in a file every script already includes.</p>
+
+                <h3>What Zamu::init() does</h3>
+                <ol>
+                    <li>Opens the trace database, the same file <code>vendor/bin/zamu</code> reads (see <a href="#storage">Where traces are stored</a>).</li>
+                    <li>Picks the trace to record into: the <code>traceId</code> option, else the <code>X-Trace-ID</code> header the page sent, else a new trace. This is what joins PHP to the click that sent the request.</li>
+                    <li>Picks the app: the <code>appId</code> option, else the <code>X-App-ID</code> header the page sent, else the request's host and port, which is also the browser's default.</li>
+                    <li>Sets the component, the part of your app shown next to each PHP event, if you give one.</li>
+                </ol>
+                <p>Every other <code>Zamu::</code> method needs it first, and throws "Zamu SDK not initialized" otherwise. Only the first call in a PHP process counts; later calls are ignored.</p>
+
+                <h3>Options</h3>
+<pre class="code"><code>Zamu::init([
+    'appId'     =&gt; 'shop',
+    'component' =&gt; 'OrderController',
+]);</code></pre>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
+                        <tbody>
+                            <tr><td><code>appId</code></td><td>the <code>X-App-ID</code> header, else the request's host (none on the command line)</td><td>App name, as in the browser. Set it to the same name as <code>data-app-id</code>.</td></tr>
+                            <tr><td><code>component</code></td><td>none</td><td>Part of the app, shown with each PHP event, for example <code>OrderController</code>. Change it later with <code>Zamu::setComponent()</code>.</td></tr>
+                            <tr><td><code>traceId</code></td><td>the <code>X-Trace-ID</code> header, or a new ID</td><td>Trace to record into. Use lowercase hexadecimal characters and dashes: the dashboard only opens those.</td></tr>
+                            <tr><td><code>dataPath</code></td><td>see <a href="#configuration">Database file</a></td><td>Database file.</td></tr>
+                            <tr><td><code>configPath</code></td><td>Zamu's <code>config/config.json</code></td><td>Configuration file.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3>What PHP records by itself: nothing</h3>
+                <div class="note">
+                    <p><code>Zamu::init()</code> does not record anything, and it does not install any handler. Until you call a <code>Zamu::record...()</code> method, PHP adds nothing to the trace: not the request, not a query, not even an uncaught exception.</p>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>In PHP</th><th>Recorded?</th><th>How to record it</th></tr></thead>
+                        <tbody>
+                            <tr><td>An uncaught exception or a fatal error</td><td>No</td><td>The handlers below, or your framework's error reporter (<a href="#frameworks">Frameworks</a>), or <a href="#hitilafu">Hitilafu</a></td></tr>
+                            <tr><td>An exception you catch</td><td>No</td><td><code>Zamu::recordException($e)</code> in the <code>catch</code></td></tr>
+                            <tr><td>The request (route, status, duration)</td><td>No</td><td><code>Zamu::trace()</code> around your dispatcher, or <code>recordAction()</code> in a middleware</td></tr>
+                            <tr><td>A database query</td><td>No</td><td><code>Zamu::traceQuery()</code>, or <code>recordQuery()</code> where all queries pass</td></tr>
+                            <tr><td>A call to another API</td><td>No</td><td><code>Zamu::recordApiCall()</code> or <code>traceHttpRequest()</code></td></tr>
+                            <tr><td>A step of your own</td><td>No</td><td><code>Zamu::recordAction()</code>, <code>recordEvent()</code>, <code>trace()</code></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 id="uncaught-errors">Record uncaught errors</h3>
+                <p>In a plain PHP app, add these two handlers right after <code>Zamu::init()</code>. Errors then reach the trace even where you did not catch them:</p>
+<pre class="code"><code>Zamu::init();
+
+<span class="c">// Uncaught exceptions: record them, then let the previous handler (or PHP) deal with them.</span>
+$previous = set_exception_handler(function (\Throwable $e) use (&amp;$previous) {
+    <mark>Zamu::recordException($e);</mark>
+    if ($previous) {
+        $previous($e);
+        return;
+    }
+    http_response_code(500);
+    error_log((string) $e);
+    echo 'Server error';
+});
+
+<span class="c">// Fatal errors (out of memory, time limit...), which no handler can catch.</span>
+register_shutdown_function(function () {
+    $error = error_get_last();
+    if ($error &amp;&amp; in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        <mark>Zamu::recordError($error['message'], $error['file'] . ':' . $error['line']);</mark>
+    }
+});</code></pre>
+                <p>A framework catches exceptions itself, so <code>set_exception_handler()</code> never sees them: report them from the framework instead, as in <a href="#frameworks">Frameworks</a>.</p>
+            </section>
+
+            <section id="check" aria-labelledby="check-h">
+                <h2 id="check-h">4. Check that it works</h2>
+                <ol>
+                    <li><strong>The browser.</strong> Reload a page and open the browser console. It says <code>Zamu monitoring initialized: recording this page as app "localhost:8000"</code>, with the trace ID, where events go and the dashboard address. No message means the script did not load: check its address in the Network tab.</li>
+                    <li><strong>The dashboard.</strong> Open <code>http://localhost:8765/dashboard.html</code>. The page view is in Recent Traces within a few seconds, with its app.</li>
+                    <li><strong>A JavaScript error.</strong> Make the page throw, for example with <code>&lt;button onclick="notAFunction()"&gt;Break&lt;/button&gt;</code>. It shows in the Errors tab. An error typed in the DevTools console does not: browsers do not report those to the page.</li>
+                    <li><strong>PHP.</strong> Record one action where your app handles a request, and trigger that request from the page with <code>fetch()</code>:
+<pre class="code"><code>Zamu::recordAction('checkout');</code></pre>
+                    Open the trace: the action is on the timeline, marked "PHP", after the click and the request. If it is in a trace of its own, see <a href="#troubleshooting">Troubleshooting</a>.</li>
+                </ol>
+            </section>
+
+            <!-- Record more ------------------------------------------------------------ -->
+
+            <section id="record-browser" aria-labelledby="record-browser-h">
+                <h2 id="record-browser-h">Record more in the browser</h2>
+                <p>Besides what it records by itself, the browser SDK records what you tell it, into the page's trace:</p>
+<pre class="code"><code><span class="c">// something that happened</span>
+Zamu.recordEvent('cart', 'item_added', { sku: 'SKU-789', quantity: 2 });
+
+<span class="c">// how long something took</span>
+const start = performance.now();
+renderProducts(products);
+<mark>Zamu.recordTiming('render_products', performance.now() - start, { count: products.length });</mark>
+
+<span class="c">// an error you caught and handled</span>
+try {
+    settings = JSON.parse(localStorage.getItem('settings'));
+} catch (e) {
+    Zamu.recordError(e.message, e.stack, { key: 'settings' });
+}</code></pre>
+                <p>All methods are in the <a href="#browser-sdk">Browser SDK reference</a>.</p>
+            </section>
+
+            <section id="record-php" aria-labelledby="record-php-h">
+                <h2 id="record-php-h">Record more in PHP</h2>
+                <p>Everything PHP adds to a trace comes from these calls, made after <code>Zamu::init()</code>. Each one is stored in the current trace, marked "PHP" with the component.</p>
+
+                <h3>Actions and the request</h3>
+                <p>Name the steps you want to see. <code>trace()</code> runs a callback and records it as an action with its duration; if the callback throws, it records the exception and throws it again, so your error handling is unchanged:</p>
+<pre class="code"><code>Zamu::recordAction('place_order', ['order_id' =&gt; $orderId]);
+
+<span class="c">// the whole request, in a front controller</span>
 $route = $router-&gt;match($_SERVER['REQUEST_METHOD'], $_SERVER['REQUEST_URI']);
 Zamu::setComponent($route-&gt;controller);
+$response = <mark>Zamu::trace($route-&gt;name, fn () =&gt; $route-&gt;dispatch())</mark>;</code></pre>
+                <p>Without a duration, an action's duration is the time since <code>init()</code>. The first action also names the trace in the dashboard.</p>
 
-$response = Zamu::trace($route-&gt;name, fn () =&gt; $route-&gt;dispatch());
-$response-&gt;send();</code></pre>
-                <p><code>Zamu::trace()</code> records the route as an action with its duration. If it throws, it records the exception and throws it again, so your error handling is unchanged.</p>
-                <p>Without a front controller, call <code>Zamu::init()</code> at the top of each script, or in a file every script already includes.</p>
+                <h3>Exceptions you catch</h3>
+<pre class="code"><code>try {
+    $gateway-&gt;charge($order);
+} catch (\Throwable $e) {
+    <mark>Zamu::recordException($e);</mark> <span class="c">// message, class, file, line, previous exceptions, stack traces</span>
+    throw $e;
+}</code></pre>
+                <p>The first error recorded marks the trace as failed. For uncaught ones, see <a href="#uncaught-errors">Record uncaught errors</a>.</p>
 
                 <h3>Queries</h3>
                 <p>Wrap the queries you want to see with <code>traceQuery()</code>. It records the SQL, the duration, the row count when the callback returns a <code>PDOStatement</code>, and the error if it fails:</p>
@@ -183,7 +345,10 @@ $response = $http-&gt;post('https://pay.example.com/v1/charges', $payload);
     (microtime(true) - $start) * 1000,
     strlen((string) $response-&gt;getBody())
 );</code></pre>
+                <p>Recording never throws: if the database cannot be written, the failure goes to PHP's error log and your code carries on. All methods are in the <a href="#php-sdk">PHP SDK reference</a>.</p>
             </section>
+
+            <!-- In a real app ----------------------------------------------------------- -->
 
             <section id="production" aria-labelledby="production-h">
                 <h2 id="production-h">Keeping it out of production</h2>
@@ -218,7 +383,7 @@ final class Trace
 
             <section id="frameworks" aria-labelledby="frameworks-h">
                 <h2 id="frameworks-h">Frameworks</h2>
-                <p>In a framework, start Zamu in a middleware: it runs for every request, before your controllers, and can be registered in development only.</p>
+                <p>In a framework, start Zamu in a middleware: it runs for every request, before your controllers, and can be registered in development only. The framework catches exceptions itself, so record them there too: <code>set_exception_handler()</code> never sees them.</p>
 
                 <h3>Any PSR-15 framework (Slim, Mezzio and others)</h3>
 <pre class="code"><code>use Psr\Http\Message\ResponseInterface;
@@ -236,7 +401,12 @@ final class ZamuMiddleware implements MiddlewareInterface
 <mark>            'traceId' =&gt; $request-&gt;getHeaderLine('X-Trace-ID') ?: null,</mark>
         ]);
 
-        $response = $handler-&gt;handle($request);
+        try {
+            $response = $handler-&gt;handle($request);
+        } catch (\Throwable $e) {
+<mark>            Zamu::recordException($e);</mark> <span class="c">// before the framework's error handler turns it into a response</span>
+            throw $e;
+        }
 
         Zamu::recordAction($request-&gt;getMethod() . ' ' . $request-&gt;getUri()-&gt;getPath(), [
             'status' =&gt; $response-&gt;getStatusCode(),
@@ -269,12 +439,19 @@ class TraceWithZamu
         return $response;
     }
 }</code></pre>
-                <p>Register it, and record every query, in development only:</p>
+                <p>Register it, record every exception Laravel reports, and record every query, in development only:</p>
 <pre class="code"><code><span class="c">// bootstrap/app.php</span>
 -&gt;withMiddleware(function (Middleware $middleware) {
     if (env('APP_ENV') === 'local' &amp;&amp; class_exists(\Wepesi\Zamu\Zamu::class)) {
         $middleware-&gt;append(\App\Http\Middleware\TraceWithZamu::class);
     }
+})
+-&gt;withExceptions(function (Exceptions $exceptions) {
+    $exceptions-&gt;report(function (\Throwable $e) {
+        if (class_exists(\Wepesi\Zamu\Zamu::class) &amp;&amp; \Wepesi\Zamu\Zamu::isInitialized()) {
+<mark>            \Wepesi\Zamu\Zamu::recordException($e);</mark>
+        }
+    });
 })
 
 <span class="c">// app/Providers/AppServiceProvider.php, in boot()</span>
@@ -323,35 +500,6 @@ Zamu::init(['component' =&gt; 'InvoiceWorker']); <span class="c">// once, when t
 <mark>Zamu::setTraceId($job['trace_id']);</mark>
 Zamu::trace('send_invoice', fn () =&gt; $invoices-&gt;send($job['order']));</code></pre>
                 <p><code>Zamu::init()</code> only takes effect once per PHP process, so a long-running worker calls it once and switches traces with <code>setTraceId()</code>. Use <code>trace()</code>, or give <code>recordAction()</code> a duration: without one, an action's duration is the time since <code>init()</code>.</p>
-            </section>
-
-            <section id="browser-events" aria-labelledby="browser-events-h">
-                <h2 id="browser-events-h">Your own browser events</h2>
-                <p>Besides what it captures by itself, the browser SDK records what you tell it, into the page's trace:</p>
-<pre class="code"><code><span class="c">// something that happened</span>
-Zamu.recordEvent('cart', 'item_added', { sku: 'SKU-789', quantity: 2 });
-
-<span class="c">// how long something took</span>
-const start = performance.now();
-renderProducts(products);
-<mark>Zamu.recordTiming('render_products', performance.now() - start, { count: products.length });</mark>
-
-<span class="c">// an error you caught and handled</span>
-try {
-    settings = JSON.parse(localStorage.getItem('settings'));
-} catch (e) {
-    Zamu.recordError(e.message, e.stack, { key: 'settings' });
-}</code></pre>
-                <p>To tune what is captured, set options as <code>data-</code> attributes on the script tag, or start Zamu yourself:</p>
-<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js"&gt;&lt;/script&gt;
-&lt;script&gt;
-    Zamu.init({
-        appId: 'shop',
-        enablePerformance: false,  <span class="c">// no resource timings or Web Vitals</span>
-        batchSize: 20,
-    });
-&lt;/script&gt;</code></pre>
-                <p>All options are in the <a href="#browser-sdk">Browser SDK reference</a>.</p>
             </section>
 
             <section id="apps" aria-labelledby="apps-h">
@@ -409,9 +557,12 @@ vendor/bin/zamu</code></pre>
                 </ul>
                 <p>Errors are sent as soon as they happen, and the Errors tab refreshes every ten seconds while it is open.</p>
 
+                <h3>A PHP error is not in the trace</h3>
+                <p>PHP records nothing by itself, errors included. Record uncaught exceptions and fatal errors with the handlers in <a href="#uncaught-errors">Set up PHP</a>, or, in a framework, from its error reporter (<a href="#frameworks">Frameworks</a>). A handler set with <code>set_exception_handler()</code> does not run when a framework catches the exception first.</p>
+
                 <h3>PHP's events are in a separate trace</h3>
                 <ul>
-                    <li>Was the request made with <code>fetch()</code> or <code>XMLHttpRequest</code>? Links and classic forms start a new trace (see <a href="#how-it-works">How a trace is built</a>).</li>
+                    <li>Was the request made with <code>fetch()</code> or <code>XMLHttpRequest</code>? Links and classic forms start a new trace (see <a href="#how-it-works">How it works</a>).</li>
                     <li>Is the request's <code>X-Trace-ID</code> header there? Look at it in the browser's Network tab.</li>
                     <li>Does PHP see it? A proxy in front of PHP can drop unknown headers; <code>$_SERVER['HTTP_X_TRACE_ID']</code> should hold it.</li>
                     <li>Was <code>Zamu::init()</code> given a <code>traceId</code> of its own? That one wins over the header.</li>
@@ -488,32 +639,7 @@ vendor/bin/zamu</code></pre>
 
             <section id="browser-sdk" aria-labelledby="browser-sdk-h">
                 <h2 id="browser-sdk-h">Browser SDK</h2>
-                <h3>Loading</h3>
-<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
-                <p><code>data-auto-init</code> starts Zamu with options from <code>data-</code> attributes as soon as the script runs, so errors thrown by your scripts while the page loads are recorded. Without it, call <code>Zamu.init(options)</code> yourself. Load it in the <code>&lt;head&gt;</code>, before your own scripts.</p>
-
-                <h3>Options</h3>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Option</th><th><code>data-</code> attribute</th><th>Default</th><th>Meaning</th></tr></thead>
-                        <tbody>
-                            <tr><td><code>collectUrl</code></td><td><code>data-collect-url</code></td><td>the collector of the server that served <code>trace.js</code></td><td>Where events are sent.</td></tr>
-                            <tr><td><code>appId</code></td><td><code>data-app-id</code></td><td>the page's host and port</td><td>App name stored with each event and sent to PHP in the <code>X-App-ID</code> header. See <a href="#apps">Several apps</a>.</td></tr>
-                            <tr><td><code>environment</code></td><td><code>data-environment</code></td><td><code>'development'</code></td><td>Label printed in the console at start. Not stored.</td></tr>
-                            <tr><td><code>sampleRate</code></td><td><code>data-sample-rate</code></td><td><code>1.0</code></td><td>Share of batches sent, from 0 to 1.</td></tr>
-                            <tr><td><code>batchSize</code></td><td><code>data-batch-size</code></td><td><code>10</code></td><td>Send when this many events are waiting.</td></tr>
-                            <tr><td><code>batchTimeout</code></td><td><code>data-batch-timeout</code></td><td><code>5000</code></td><td>Send at the latest this many milliseconds after the first waiting event. Errors do not wait, and what is waiting is sent (with <code>navigator.sendBeacon()</code>) when the page is hidden or left.</td></tr>
-                            <tr><td><code>enableAutoCapture</code></td><td><code>data-enable-auto-capture</code></td><td><code>true</code></td><td>Clicks and form submissions.</td></tr>
-                            <tr><td><code>enableErrors</code></td><td><code>data-enable-errors</code></td><td><code>true</code></td><td>JavaScript errors and unhandled promise rejections.</td></tr>
-                            <tr><td><code>enableConsoleCapture</code></td><td><code>data-enable-console-capture</code></td><td><code>true</code></td><td><code>console.error</code> and <code>console.warn</code> (with <code>enableErrors</code>).</td></tr>
-                            <tr><td><code>enablePerformance</code></td><td><code>data-enable-performance</code></td><td><code>true</code></td><td>Long tasks and loaded resources.</td></tr>
-                            <tr><td><code>enableWebVitals</code></td><td><code>data-enable-web-vitals</code></td><td><code>true</code></td><td>FCP, LCP, CLS, INP and TTFB (with <code>enablePerformance</code>).</td></tr>
-                            <tr><td><code>enableLifecycleTracking</code></td><td><code>data-enable-lifecycle-tracking</code></td><td><code>true</code></td><td>Page load and visibility changes.</td></tr>
-                            <tr><td><code>enableSourceCapture</code></td><td><code>data-enable-source-capture</code></td><td><code>true</code></td><td>File and line of the caller, for events recorded by hand and console messages.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-                <p>A boolean attribute is off when set to <code>false</code> or <code>0</code>. Requests (<code>fetch()</code> and XHR) and the session context are always captured. Waiting events are also sent when the page is closed.</p>
+                <p>Loading, options and <code>Zamu.init()</code>: see <a href="#browser-setup">Set up the browser</a>.</p>
 
                 <h3>What is captured</h3>
                 <div class="table-wrap">
@@ -568,19 +694,7 @@ vendor/bin/zamu</code></pre>
                 <p>All methods are static on <code>Wepesi\Zamu\Zamu</code>.</p>
 
                 <h3>Zamu::init(array $options = [])</h3>
-                <p>Call it once, before any other method. A second call is ignored, and any other method called first throws a <code>RuntimeException</code>.</p>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
-                        <tbody>
-                            <tr><td><code>component</code></td><td>none</td><td>Part of the app, shown with each PHP event, for example <code>OrderController</code>.</td></tr>
-                            <tr><td><code>appId</code></td><td>the <code>X-App-ID</code> header, else the request's host (none on the command line)</td><td>App name, as in the browser SDK.</td></tr>
-                            <tr><td><code>traceId</code></td><td>the <code>X-Trace-ID</code> header, or a new ID</td><td>Trace to record into. Use lowercase hexadecimal characters and dashes: the dashboard only opens those.</td></tr>
-                            <tr><td><code>dataPath</code></td><td>see <a href="#configuration">Database file</a></td><td>Database file.</td></tr>
-                            <tr><td><code>configPath</code></td><td>Zamu's <code>config/config.json</code></td><td>Configuration file.</td></tr>
-                        </tbody>
-                    </table>
-                </div>
+                <p>Call it once, before any other method. A second call is ignored, and any other method called first throws a <code>RuntimeException</code>. It records nothing by itself. What it does and its options: see <a href="#php-setup">Set up PHP</a>.</p>
 
                 <h3>Recording</h3>
                 <div class="table-wrap">

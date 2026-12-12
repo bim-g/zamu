@@ -98,14 +98,14 @@
                 <li>
                     <div>
                         <h3>Add the script to your pages</h3>
-                        <p>In the <code>&lt;head&gt;</code>, before your own scripts. Each page view gets a trace ID, and every request the page makes carries it.</p>
+                        <p>In the <code>&lt;head&gt;</code>, before your own scripts. Each page view gets a trace ID, every request the page makes carries it, and clicks, requests, JavaScript errors and Web Vitals are recorded by themselves.</p>
 <pre class="code"><code><mark>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
                     </div>
                 </li>
                 <li>
                     <div>
-                        <h3>Record what PHP does</h3>
-                        <p>At the start of each request, then wherever something is worth seeing.</p>
+                        <h3>Start Zamu in PHP, and record what matters</h3>
+                        <p><code>Zamu::init()</code> at the start of each request joins the browser's trace. PHP records nothing by itself: add a call wherever something is worth seeing, and <a href="documentation.html#uncaught-errors">record uncaught errors</a>.</p>
 <pre class="code"><code>use Wepesi\Zamu\Zamu;
 
 <mark>Zamu::init(['component' =&gt; 'CheckoutController']);</mark> <span class="c">// joins the browser's trace</span>
