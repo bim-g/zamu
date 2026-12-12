@@ -2,7 +2,7 @@
 
 Welcome to Zamu! This guide will get you from zero to monitoring in under 10 minutes.
 
-## ⏱️ Timeline
+## Timeline
 
 - **Minutes 0-2**: Start the server
 - **Minutes 2-4**: Verify installation
@@ -11,7 +11,7 @@ Welcome to Zamu! This guide will get you from zero to monitoring in under 10 min
 
 ---
 
-## 🚀 Step 1: Start the Server (2 minutes)
+## Step 1: Start the Server (2 minutes)
 
 ### On Windows:
 Double-click `start.bat`
@@ -34,14 +34,14 @@ chmod +x start.sh
 
 You should see similar output.
 
-### ✅ Server is running when you see:
+### Server is running when you see:
 ```
 Press Ctrl+C to stop the server.
 ```
 
 ---
 
-## ✓ Step 2: Verify Installation (2 minutes)
+## Step 2: Verify Installation (2 minutes)
 
 ### Open a new terminal/command prompt and run:
 ```bash
@@ -55,39 +55,39 @@ Zamu Monitoring & Tracing Solution - Test Script
 ═══════════════════════════════════════════════════════
 
 [1/7] Checking PHP version...
-✓ PHP 8.x.x (OK)
+PHP 8.x.x (OK)
 
 [2/7] Checking SQLite extension...
-✓ SQLite PDO extension loaded
+SQLite PDO extension loaded
 
 [3/7] Checking file permissions...
-✓ Data directory created
-✓ Data directory is writable
+Data directory created
+Data directory is writable
 
 [4/7] Loading backend classes...
-✓ All classes loaded successfully
+All classes loaded successfully
 
 [5/7] Initializing database...
-✓ Database initialized
+Database initialized
 
 [6/7] Testing basic operations...
-✓ Trace recording and retrieval working
+Trace recording and retrieval working
 
 [7/7] Testing metrics...
-✓ Metrics retrieved:
+Metrics retrieved:
   - Total traces: 1
   - Total events: 1
   - Total queries: 1
   - Total API calls: 1
 
 ═══════════════════════════════════════════════════════
-✓ All tests passed! System is ready to use.
+All tests passed! System is ready to use.
 ═══════════════════════════════════════════════════════
 ```
 
 ---
 
-## 🎮 Step 3: Try the Demo App (3 minutes)
+## Step 3: Try the Demo App (3 minutes)
 
 ### Open your browser to:
 ```
@@ -96,37 +96,37 @@ http://localhost:8000/public/demo.html
 
 ### You'll see the demo app with several sections:
 
-#### 👆 User Interactions
+#### User Interactions
 - Click the colored buttons to test interaction tracking
 - Fill out the form and submit it
 
 **What's happening**: The `trace.js` library is automatically recording these interactions and sending them to the backend.
 
-#### 🌐 API Requests
+#### API Requests
 - Click "Check API Health" - Tests the backend
 - Click "Get System Metrics" - Fetches statistics
 - Click "Get Recent Traces" - Shows recorded data
 
 **What's happening**: The library is intercepting these requests and recording them with timing information.
 
-#### ⚠️ Error Handling
+#### Error Handling
 - Click "JavaScript Error" - Records a handled error
 - Click "Network Error" - Tests error handling
 - Click "Custom Error" - Manual error recording
 
 **What's happening**: Errors are being captured automatically (and manually) with stack traces.
 
-#### ⏱️ Custom Events
+#### Custom Events
 - Enter an event name (e.g., "video_played")
 - Click "Record Event" to test custom event logging
 
-#### 📡 Trace Management
+#### Trace Management
 - Click "Flush All Traces" to immediately send pending data
 - Click "Open Dashboard" to view all traces
 
 ---
 
-## 📊 Step 4: View Your Traces (1 minute)
+## Step 4: View Your Traces (1 minute)
 
 ### From the demo app, click "Open Dashboard" or open:
 ```
@@ -135,7 +135,7 @@ http://localhost:8000/public/dashboard.html
 
 ### You should see:
 
-**📈 Overview Tab (Default)**
+**Overview Tab (Default)**
 - Total Traces: Shows the number of traces recorded
 - Average Duration: How long operations take
 - Errors: Count of errors
@@ -149,7 +149,7 @@ http://localhost:8000/public/dashboard.html
 - Duration in milliseconds
 - Timestamp
 
-### 🔍 Try These Features:
+### Try These Features:
 
 **1. Search Traces**
 - Go to "Search Traces" tab
@@ -176,16 +176,16 @@ http://localhost:8000/public/dashboard.html
 
 ---
 
-## 🎓 What You've Learned
+## What You've Learned
 
-✅ **Frontend Instrumentation** - JavaScript auto-captures interactions  
-✅ **Backend Collection** - PHP receives and stores data  
-✅ **Distributed Tracing** - Frontend and backend events are linked  
-✅ **Dashboard Viewing** - Search and analyze traces  
+**Frontend Instrumentation** - JavaScript auto-captures interactions  
+**Backend Collection** - PHP receives and stores data  
+**Distributed Tracing** - Frontend and backend events are linked  
+**Dashboard Viewing** - Search and analyze traces  
 
 ---
 
-## 🔧 Next Steps (Beyond 10 Minutes)
+## Next Steps (Beyond 10 Minutes)
 
 ### Want to instrument your own app?
 
@@ -217,7 +217,7 @@ $tracer->recordAction('some_action', ['data' => 'value']);
 
 ---
 
-## 📚 Documentation
+## Documentation
 
 - **Complete API**: Read `docs/README.md`
 - **Code Examples**: See `docs/EXAMPLES.md`
@@ -226,18 +226,18 @@ $tracer->recordAction('some_action', ['data' => 'value']);
 
 ---
 
-## ❓ Troubleshooting
+## Troubleshooting
 
 ### Server won't start
 ```
-✗ Error: PHP is not installed
+Error: PHP is not installed
 ```
 - Install PHP from https://www.php.net/downloads
 - Make sure it's in your system PATH
 
 ### Test script fails
 ```
-✗ Database connection failed
+Database connection failed
 ```
 - Check `data/` directory exists
 - Ensure `data/` is writable
@@ -256,17 +256,17 @@ $tracer->recordAction('some_action', ['data' => 'value']);
 
 ---
 
-## 🎯 You're Done!
+## You're Done!
 
 You now have a fully functional monitoring and tracing system running locally.
 
 ### What You Have:
 
-✅ **Working Backend** - Collecting and storing traces  
-✅ **Working Frontend** - Recording user interactions  
-✅ **Working Database** - SQLite with proper schema  
-✅ **Working Dashboard** - Visualizing all data  
-✅ **Demo App** - Testing all features  
+**Working Backend** - Collecting and storing traces  
+**Working Frontend** - Recording user interactions  
+**Working Database** - SQLite with proper schema  
+**Working Dashboard** - Visualizing all data  
+**Demo App** - Testing all features  
 
 ### What's Next:
 
@@ -278,7 +278,7 @@ You now have a fully functional monitoring and tracing system running locally.
 
 ---
 
-## 💡 Pro Tips
+## Pro Tips
 
 ### Trace IDs
 Every interaction gets a unique trace ID that links frontend and backend:
@@ -319,7 +319,7 @@ $tracer->trace('expensive_operation', function() {
 
 ---
 
-## 📞 Need Help?
+## Need Help?
 
 ### Quick Reference
 - **API Endpoints**: `/backend/index.php/health` (or see docs/README.md)
@@ -336,7 +336,7 @@ $tracer->trace('expensive_operation', function() {
 
 ---
 
-**🎉 You're all set! Happy monitoring!**
+**You're all set! Happy monitoring!**
 
 ---
 
@@ -363,5 +363,5 @@ http://localhost:8000/backend/index.php/metrics # Statistics
 ---
 
 **Time elapsed**: ~10 minutes  
-**Status**: ✅ Fully operational  
+**Status**: Fully operational  
 **Next**: Customize for your needs!

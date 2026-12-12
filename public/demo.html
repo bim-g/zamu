@@ -1507,7 +1507,7 @@
                 statusDiv.innerHTML =
                     'Backend trace created: <strong>' + escapeHtml(data.message) + '</strong><br>' +
                     '<span class="trace-id" style="display:inline-block;margin-top:6px;">' + escapeHtml(data.trace_id) + '</span><br>' +
-                    '<a href="/public/trace-detail.html?id=' + encodeURIComponent(data.trace_id) +
+                    '<a href="/trace-detail.html?id=' + encodeURIComponent(data.trace_id) +
                     '" target="_blank" style="color:#667eea;font-weight:600;">View trace detail (queries + API calls)</a>';
             } catch (error) {
                 statusDiv.className = 'status status-error';
@@ -1516,12 +1516,12 @@
         }
 
         function openDashboard() {
-            window.open('/public/dashboard.html', '_blank');
+            window.open('/dashboard.html', '_blank');
         }
 
         function openDashboardWithTrace() {
             const traceId = Zamu.getTraceId();
-            window.open('/public/dashboard.html#trace=' + traceId, '_blank');
+            window.open('/dashboard.html#trace=' + traceId, '_blank');
         }
 
         // ========================

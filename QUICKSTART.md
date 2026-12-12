@@ -1,6 +1,6 @@
 # Quick Start Guide - Zamu Monitoring Solution
 
-## 🚀 Installation (5 Minutes)
+## Installation (5 Minutes)
 
 ### Step 1: Verify Requirements
 ```bash
@@ -25,7 +25,7 @@ php test.php
 php test.php
 ```
 
-Expected output: `✓ All tests passed! System is ready to use.`
+Expected output: `All tests passed! System is ready to use.`
 
 ### Step 4: Start Server
 ```bash
@@ -42,7 +42,7 @@ Open browser to: `http://localhost:8000/public/dashboard.html`
 
 ---
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 zamu/
@@ -64,7 +64,7 @@ zamu/
 
 ---
 
-## 🔧 Configuration
+## Configuration
 
 Edit `config/config.json` to customize:
 
@@ -82,7 +82,7 @@ Edit `config/config.json` to customize:
 
 ---
 
-## 💻 Basic Integration
+## Basic Integration
 
 ### In Your HTML
 ```html
@@ -129,7 +129,7 @@ $tracer->recordAction('user_login', ['user_id' => 123]);
 
 ---
 
-## 📊 Viewing Traces
+## Viewing Traces
 
 1. **Dashboard**: `http://localhost:8000/public/dashboard.html`
    - Search by trace ID
@@ -144,7 +144,7 @@ $tracer->recordAction('user_login', ['user_id' => 123]);
 
 ---
 
-## 🎯 Common Use Cases
+## Common Use Cases
 
 ### Track User Interactions
 ```javascript
@@ -185,7 +185,7 @@ $tracer->recordApiCall('https://api.example.com/endpoint', 'GET', 200, 45.5);
 
 ---
 
-## 🔍 Troubleshooting
+## Troubleshooting
 
 ### "Cannot connect to backend"
 - Check PHP server is running: `http://localhost:8000/backend/index.php/health`
@@ -208,7 +208,7 @@ $tracer->recordApiCall('https://api.example.com/endpoint', 'GET', 200, 45.5);
 
 ---
 
-## 📈 Next Steps
+## Next Steps
 
 1. **Read Full Documentation**
    ```
@@ -232,7 +232,7 @@ $tracer->recordApiCall('https://api.example.com/endpoint', 'GET', 200, 45.5);
 
 ---
 
-## 🆘 Need Help?
+## Need Help?
 
 ### Check These Files First
 1. `docs/README.md` - Complete API reference
@@ -259,7 +259,7 @@ A: Data structure is compatible. Use the export API.
 
 ---
 
-## 📚 Resources
+## Resources
 
 - **GitHub**: https://github.com/zamu-monitoring/zamu
 - **Documentation**: `./docs/README.md`
@@ -268,7 +268,7 @@ A: Data structure is compatible. Use the export API.
 
 ---
 
-## 🎓 Learning Path
+## Learning Path
 
 1. **Beginner** (15 min)
    - Setup and run server
@@ -287,4 +287,4 @@ A: Data structure is compatible. Use the export API.
 
 ---
 
-Happy monitoring! 🚀
+Happy monitoring! 
