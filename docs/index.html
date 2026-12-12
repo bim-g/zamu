@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Zamu: follow a click from the browser to your PHP code</title>
+    <meta name="description" content="Zamu traces what happens when someone uses your PHP app, from the click in the browser to the queries PHP ran, and shows it on one timeline on your machine. SQLite, no service, for local development.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&amp;family=JetBrains+Mono:wght@400;700&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400&amp;display=swap">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a class="wordmark" href="./"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M14 16 H48 L16 48 H50" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="16" r="6" fill="currentColor"/><circle cx="50" cy="48" r="7" fill="#1a7f37"/></svg>zamu</a>
+            <nav class="site-nav" aria-label="Main">
+                <a href="documentation.html">Documentation</a>
+                <a href="demo/dashboard.html">Live demo</a>
+                <a href="https://github.com/bim-g/zamu">GitHub</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="hero" aria-labelledby="title">
+            <h1 id="title" class="hero__word" aria-label="zamu"><svg class="hero__z" viewBox="0 0 60 60" aria-hidden="true" focusable="false"><path class="hero__path" d="M8 8 H50 L10 50 H52" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="8" fill="currentColor"/><circle class="hero__dot" cx="52" cy="50" r="9"/></svg><span aria-hidden="true">amu</span></h1>
+            <p class="hero__meaning">Swahili for <em>a turn on watch</em>.</p>
+            <p class="hero__lede">Follow a click from the browser to the PHP code it ran, on one timeline, on your machine.</p>
+
+            <div class="install">
+                <div class="command">
+                    <code id="install-command">composer require --dev wepesi/zamu</code>
+                    <button class="copy-button" type="button" data-copy="#install-command">Copy</button>
+                </div>
+                <a class="install__docs" href="documentation.html">Read the documentation</a>
+            </div>
+        </section>
+
+        <section class="demo" aria-labelledby="demo-title">
+            <h2 id="demo-title" class="visually-hidden">Live demo</h2>
+            <div class="demo__views" role="group" aria-label="Demo page">
+                <button type="button" aria-pressed="true" data-view="demo/checkout.html" data-address="localhost:8000/trace-detail.html">A failed checkout</button>
+                <button type="button" aria-pressed="false" data-view="demo/dashboard.html" data-address="localhost:8000/dashboard.html">Dashboard</button>
+            </div>
+            <figure class="browser">
+                <div class="browser__bar">
+                    <span class="browser__url" id="demo-address">localhost:8000/trace-detail.html</span>
+                </div>
+                <iframe id="demo-frame" src="demo/checkout.html" title="Zamu showing the trace of a failed checkout in a demo shop" loading="lazy"></iframe>
+            </figure>
+            <figcaption>
+                The real dashboard, with sample traces recorded by Zamu when this site was built. In this one, a
+                shopper clicks "Place order"; PHP reserves the stock, the payment gateway times out after 3 seconds,
+                PHP records the exception, and the page shows an error. Browser and PHP events share one timeline.
+                <a href="demo/dashboard.html">Open the dashboard on its own</a>.
+            </figcaption>
+        </section>
+
+        <section class="section section--wash" aria-labelledby="shows-title">
+            <h2 id="shows-title">What a trace shows</h2>
+            <p class="section__intro">Everything one page view caused, in the order it happened.</p>
+            <dl class="parts">
+                <div>
+                    <dt>What the user did</dt>
+                    <dd>Clicks, form submissions, page loads, and the Web Vitals of the page (FCP, LCP, CLS, INP, TTFB).</dd>
+                </div>
+                <div>
+                    <dt>What the browser asked</dt>
+                    <dd>Every <code>fetch()</code> and <code>XMLHttpRequest</code>, with its status and duration. Failed ones stand out.</dd>
+                </div>
+                <div>
+                    <dt>What PHP did</dt>
+                    <dd>The actions you record, the SQL queries with their duration and row count, and calls to other APIs.</dd>
+                </div>
+                <div>
+                    <dt>What went wrong</dt>
+                    <dd>JavaScript errors, console errors, and PHP exceptions with their stack trace and the exceptions behind them.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section class="section" aria-labelledby="start-title">
+            <h2 id="start-title">Set it up</h2>
+            <p class="section__intro">Zamu needs PHP 8.0 or later with <code>pdo_sqlite</code>. It stores traces in a SQLite file: nothing to sign up for, nothing leaves your machine.</p>
+            <ol class="steps">
+                <li>
+                    <div>
+                        <h3>Install it and start it</h3>
+                        <p>The command starts the dashboard and the collector on <code>localhost:8000</code>. Leave it running.</p>
+<pre class="code"><code>composer require --dev wepesi/zamu
+<mark>vendor/bin/zamu</mark></code></pre>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>Add the script to your pages</h3>
+                        <p>In the <code>&lt;head&gt;</code>, before your own scripts. Each page view gets a trace ID, and every request the page makes carries it.</p>
+<pre class="code"><code><mark>&lt;script src="http://localhost:8000/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>Record what PHP does</h3>
+                        <p>At the start of each request, then wherever something is worth seeing.</p>
+<pre class="code"><code>use Wepesi\Zamu\Zamu;
+
+<mark>Zamu::init(['component' =&gt; 'CheckoutController']);</mark> <span class="c">// joins the browser's trace</span>
+
+Zamu::recordAction('place_order', ['order' =&gt; $order-&gt;id]);
+
+try {
+    $gateway-&gt;charge($order);
+} catch (\Throwable $e) {
+<mark>    Zamu::recordException($e);</mark>
+    throw $e;
+}</code></pre>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>Open the dashboard</h3>
+                        <p>Go to <code>http://localhost:8000/dashboard.html</code>, use your app, and pick a trace.</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="section section--wash" aria-labelledby="also-title">
+            <h2 id="also-title">Good to know</h2>
+            <ul class="also">
+                <li><strong>For your machine only.</strong> Zamu has no authentication. It listens on <code>localhost</code>; never deploy it.</li>
+                <li><strong>Never in your way.</strong> Recording never throws: if the database cannot be written, your code carries on.</li>
+                <li><strong>Several apps, one dashboard.</strong> Give each app an ID and filter the dashboard by app.</li>
+                <li><strong>Works with Hitilafu.</strong> One line reports every error Hitilafu shows to Zamu, and its error page links to the trace.</li>
+                <li><strong>Plain JavaScript.</strong> One script with no dependencies, no build step, no change to your own code.</li>
+                <li><strong>Your data, your file.</strong> Export traces as JSON or CSV, or open the SQLite file with any tool.</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer__inner">
+            <p>Zamu is open source under the <a href="https://github.com/bim-g/zamu/blob/master/LICENSE">Apache License 2.0</a>.</p>
+            <p><a href="https://github.com/bim-g/zamu/releases">Release notes</a> &nbsp; <a href="https://github.com/bim-g/zamu/issues">Report a problem</a></p>
+        </div>
+    </footer>
+
+    <script src="site.js"></script>
+</body>
+</html>

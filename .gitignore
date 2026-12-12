@@ -18,3 +18,4 @@ tmpclaude-*-cwd
 # PHPUnit
 /.phpunit.result.cache
 /.phpunit.cache/
+/_site/
