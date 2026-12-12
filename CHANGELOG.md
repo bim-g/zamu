@@ -4,6 +4,32 @@ All notable changes to Zamu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-12
+
+### Changed
+
+- The default port is 8765 instead of 8000, which the traced app often uses
+  (`php -S`, `php artisan serve`, `symfony serve`). If you used the default,
+  change the `trace.js` address in your pages to `http://localhost:8765`, or
+  start Zamu with `--port=8000` (#39, #40).
+- `/` opens the dashboard. The page that was there is now `examples.html`,
+  linked from the dashboard, and no longer records itself into your trace
+  database (#41, #42).
+
+### Added
+
+- When there are no traces yet, the dashboard shows the `trace.js` line to add
+  to your app (#41, #42).
+- The project name is shown in the dashboard header, the tab titles, the start
+  message and `/api/health`. It is the folder that holds `vendor/`, or
+  `ZAMU_PROJECT`, or `project` in `config.json` (#43, #44).
+
+### Fixed
+
+- `vendor/bin/zamu` stops with an error that names a free port when its port
+  is already in use. On Windows a second Zamu (for another project) used to
+  start on the same port, and the first one received its events (#39, #40).
+
 ## [0.1.0] - 2026-12-12
 
 First public release.
@@ -48,4 +74,5 @@ First public release.
 - One README and one reference replace the seven older documents (#9, #26).
 - Emoji removed from the dashboard and docs (#11, #12).
 
+[0.2.0]: https://github.com/bim-g/zamu/releases/tag/v0.2.0
 [0.1.0]: https://github.com/bim-g/zamu/releases/tag/v0.1.0
