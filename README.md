@@ -2,7 +2,7 @@
 
 Zamu shows you what happened when someone used your PHP app: the click in the browser, the request it sent, what PHP did with it, and what went wrong, on one timeline, on your machine.
 
-**[Live demo](https://bim-g.github.io/zamu/demo/dashboard.html)** | **[Documentation](docs/README.md)**
+**[Live demo](https://bim-g.github.io/zamu/demo/dashboard.html)** | **[Documentation](https://bim-g.github.io/zamu/setup.html)**
 
 ![The timeline of a failed checkout: the click, the PHP action, the payment exception and the failed request, in order](docs/images/trace.png)
 
@@ -204,7 +204,7 @@ With `vendor/bin/zamu` running:
 
 ## Documentation
 
-The documentation is in [docs/](docs/README.md), as Markdown you can read and edit on GitHub:
+The documentation is on the [website](https://bim-g.github.io/zamu/setup.html), built from the Markdown in [docs/](docs/README.md), which you can read and edit on GitHub:
 
 - [Set up](docs/setup.md): install, the browser script and its options, `Zamu::init()` and its options, what each side records by itself, checking that it works
 - [Recording](docs/recording.md): what to record beyond that, in the browser and in PHP
@@ -212,7 +212,7 @@ The documentation is in [docs/](docs/README.md), as Markdown you can read and ed
 - [Troubleshooting](docs/troubleshooting.md)
 - [Reference](docs/reference.md): the command, the configuration, the browser SDK, the PHP SDK, the HTTP API and the stored data
 
-The [website](https://bim-g.github.io/zamu/) has the landing page and the live demo.
+The [website](https://bim-g.github.io/zamu/) also has the live demo.
 
 ## Development
 
@@ -222,7 +222,7 @@ cd zamu
 composer install
 composer test        # PHPUnit, PHP 8.1 or newer
 composer test-js     # the browser SDK, Node.js 22 or newer
-bash docs/build.sh   # the website (landing page and live demo), into _site/
+npm install && bash docs/build.sh   # the website (documentation, landing page, live demo), into _site/
 ```
 
 To fix the documentation, edit the Markdown file in [docs/](docs/) on GitHub (pencil button). Report problems and ideas in the [issue tracker](https://github.com/bim-g/zamu/issues).
