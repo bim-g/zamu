@@ -46,8 +46,8 @@ class Zamu
      * frontend X-Trace-ID header if available.
      *
      * Options:
-     *   'configPath'  => string  Path to config.json (auto-detected if omitted)
-     *   'dataPath'    => string  Path to traces.sqlite (from config if omitted)
+     *   'configPath'  => string  Path to config.json (Zamu's config/config.json if omitted)
+     *   'dataPath'    => string  Path to traces.sqlite (else ZAMU_DATABASE, then the config)
      *   'component'   => string  Component name (e.g. 'OrderController')
      *   'traceId'     => string  Manual trace ID (auto-read from header if omitted)
      *   'appId'       => string  Application identifier for multi-app tracing
@@ -61,28 +61,9 @@ class Zamu
             return;
         }
 
-        // Load config
-        $configPath = $options['configPath'] ?? self::autoDetectConfigPath();
-        self::$config = [];
-        if ($configPath && file_exists($configPath)) {
-            $raw = file_get_contents($configPath);
-            $parsed = json_decode($raw, true);
-            if (is_array($parsed)) {
-                self::$config = $parsed;
-            }
-        }
-
-        // Resolve database path
-        $dbPath = $options['dataPath'] ?? null;
-        if (!$dbPath) {
-            $configDbPath = self::$config['database']['path'] ?? null;
-            if ($configDbPath) {
-                $configDir = $configPath ? dirname($configPath) : __DIR__ . '/../config';
-                $dbPath = self::resolveDbPath($configDbPath, $configDir);
-            } else {
-                $dbPath = __DIR__ . '/../data/traces.sqlite';
-            }
-        }
+        // Same config and database as the API (see Config)
+        self::$config = Config::load($options['configPath'] ?? null);
+        $dbPath = Config::databasePath(self::$config, $options['dataPath'] ?? null);
 
         // Initialize Database and Tracer
         self::$database = new Database($dbPath);
@@ -335,40 +316,5 @@ class Zamu
                 'Zamu SDK not initialized. Call Zamu::init() before using any recording methods.'
             );
         }
-    }
-
-    /**
-     * Auto-detect the path to config.json
-     *
-     * @return string|null
-     */
-    private static function autoDetectConfigPath()
-    {
-        $path = __DIR__ . '/../config/config.json';
-        return file_exists($path) ? $path : null;
-    }
-
-    /**
-     * Resolve a potentially relative database path against the config directory
-     *
-     * @param string $dbPath Database path from config
-     * @param string $configDir Directory containing config.json
-     * @return string Resolved absolute path
-     */
-    private static function resolveDbPath($dbPath, $configDir)
-    {
-        // If already absolute, return as-is
-        if (strpos($dbPath, '/') === 0 || preg_match('/^[A-Za-z]:/', $dbPath)) {
-            return $dbPath;
-        }
-        // Relative paths starting with ./ are relative to the project root
-        // (one level up from the config directory, matching index.php behavior)
-        if (strpos($dbPath, './') === 0 || strpos($dbPath, '../') === 0) {
-            $projectRoot = realpath($configDir . '/..') ?: dirname($configDir);
-            $dbPath = preg_replace('#^\./#', '', $dbPath);
-            return $projectRoot . DIRECTORY_SEPARATOR . $dbPath;
-        }
-        // Otherwise resolve relative to config directory
-        return $configDir . DIRECTORY_SEPARATOR . $dbPath;
     }
 }
