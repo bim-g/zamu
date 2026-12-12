@@ -21,7 +21,7 @@ final class ZamuTest extends TestCase
     protected function tearDown(): void
     {
         self::resetZamu();
-        unset($_SERVER['HTTP_X_TRACE_ID']);
+        unset($_SERVER['HTTP_X_TRACE_ID'], $_SERVER['HTTP_X_APP_ID'], $_SERVER['HTTP_HOST']);
         $this->deleteDatabase();
     }
 
@@ -36,6 +36,44 @@ final class ZamuTest extends TestCase
             }
             $property->setValue(null, $value);
         }
+    }
+
+    public function testTheAppIsTheOneTheBrowserSent(): void
+    {
+        $_SERVER['HTTP_X_APP_ID'] = 'shop';
+        $_SERVER['HTTP_HOST'] = 'localhost:8000';
+
+        Zamu::init(['dataPath' => $this->dbPath]);
+
+        self::assertSame('shop', Zamu::getAppId());
+    }
+
+    public function testWithoutAppTheRequestHostNamesIt(): void
+    {
+        // Same default as trace.js: the page's host and port.
+        $_SERVER['HTTP_HOST'] = 'localhost:8000';
+
+        Zamu::init(['dataPath' => $this->dbPath]);
+
+        self::assertSame('localhost:8000', Zamu::getAppId());
+    }
+
+    public function testAnExplicitAppWins(): void
+    {
+        $_SERVER['HTTP_X_APP_ID'] = 'shop';
+
+        Zamu::init(['dataPath' => $this->dbPath, 'appId' => 'shop-api']);
+
+        self::assertSame('shop-api', Zamu::getAppId());
+    }
+
+    public function testOnTheCommandLineThereIsNoAppByDefault(): void
+    {
+        unset($_SERVER['HTTP_HOST'], $_SERVER['HTTP_X_APP_ID']);
+
+        Zamu::init(['dataPath' => $this->dbPath]);
+
+        self::assertNull(Zamu::getAppId());
     }
 
     public function testRecordingBeforeInitThrows(): void

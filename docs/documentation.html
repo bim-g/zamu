@@ -356,9 +356,11 @@ try {
 
             <section id="apps" aria-labelledby="apps-h">
                 <h2 id="apps-h">Several apps</h2>
-                <p>One Zamu can record several apps. Give each one an ID, in the browser and in PHP, and pick it in the dashboard's "App" filter:</p>
+                <p>One Zamu can record several apps. Each event is stored with its app and the address of the page it happened on, and the dashboard shows both: an "App" column in the trace and error lists, and an "App" filter.</p>
+                <p>Without a name, an app is its page's host and port, such as <code>localhost:8000</code>. In PHP, <code>Zamu::init()</code> takes the app the browser sent (the <code>X-App-ID</code> header on <code>fetch()</code> and <code>XMLHttpRequest</code>), else the request's host, so both sides agree. To give an app a name of your own, set it in the browser and in PHP:</p>
 <pre class="code"><code>&lt;script src="http://localhost:8765/trace.js" data-auto-init <mark>data-app-id="shop"</mark>&gt;&lt;/script&gt;</code></pre>
 <pre class="code"><code>Zamu::init([<mark>'appId' =&gt; 'shop'</mark>]);</code></pre>
+                <p>The browser console tells you the app a page records as: <code>Zamu monitoring initialized: recording this page as app "shop"</code>, with the trace ID, the collector address and the dashboard address.</p>
                 <p>The apps must use the same database file as <code>vendor/bin/zamu</code>: see <a href="#storage">Where traces are stored</a>.</p>
             </section>
 
@@ -496,7 +498,7 @@ vendor/bin/zamu</code></pre>
                         <thead><tr><th>Option</th><th><code>data-</code> attribute</th><th>Default</th><th>Meaning</th></tr></thead>
                         <tbody>
                             <tr><td><code>collectUrl</code></td><td><code>data-collect-url</code></td><td>the collector of the server that served <code>trace.js</code></td><td>Where events are sent.</td></tr>
-                            <tr><td><code>appId</code></td><td><code>data-app-id</code></td><td><code>null</code></td><td>App name stored with each event.</td></tr>
+                            <tr><td><code>appId</code></td><td><code>data-app-id</code></td><td>the page's host and port</td><td>App name stored with each event and sent to PHP in the <code>X-App-ID</code> header. See <a href="#apps">Several apps</a>.</td></tr>
                             <tr><td><code>environment</code></td><td><code>data-environment</code></td><td><code>'development'</code></td><td>Label printed in the console at start. Not stored.</td></tr>
                             <tr><td><code>sampleRate</code></td><td><code>data-sample-rate</code></td><td><code>1.0</code></td><td>Share of batches sent, from 0 to 1.</td></tr>
                             <tr><td><code>batchSize</code></td><td><code>data-batch-size</code></td><td><code>10</code></td><td>Send when this many events are waiting.</td></tr>
@@ -572,7 +574,7 @@ vendor/bin/zamu</code></pre>
                         <thead><tr><th>Option</th><th>Default</th><th>Meaning</th></tr></thead>
                         <tbody>
                             <tr><td><code>component</code></td><td>none</td><td>Part of the app, shown with each PHP event, for example <code>OrderController</code>.</td></tr>
-                            <tr><td><code>appId</code></td><td>none</td><td>App name, as in the browser SDK.</td></tr>
+                            <tr><td><code>appId</code></td><td>the <code>X-App-ID</code> header, else the request's host (none on the command line)</td><td>App name, as in the browser SDK.</td></tr>
                             <tr><td><code>traceId</code></td><td>the <code>X-Trace-ID</code> header, or a new ID</td><td>Trace to record into. Use lowercase hexadecimal characters and dashes: the dashboard only opens those.</td></tr>
                             <tr><td><code>dataPath</code></td><td>see <a href="#configuration">Database file</a></td><td>Database file.</td></tr>
                             <tr><td><code>configPath</code></td><td>Zamu's <code>config/config.json</code></td><td>Configuration file.</td></tr>

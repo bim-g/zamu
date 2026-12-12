@@ -197,10 +197,21 @@ const Zamu = (() => {
     }
 
     /**
-     * Enrich event with app_id and environment
+     * The app's name when the page gives none: its host and port, such as
+     * localhost:8000, so two apps sending to one Zamu stay apart.
+     */
+    function defaultAppId() {
+        const location = window.location || {};
+        if (location.host) return location.host;
+        return location.protocol === 'file:' ? 'file' : 'unknown';
+    }
+
+    /**
+     * Add the app and the page address to an event.
      */
     function enrichEvent(event) {
         if (config.appId) event.app_id = config.appId;
+        if (!event.url && window.location?.href) event.url = window.location.href;
         return event;
     }
 
@@ -829,6 +840,8 @@ const Zamu = (() => {
      */
     function init(userConfig = {}) {
         config = { ...DEFAULT_CONFIG, ...userConfig };
+        const appNamed = Boolean(config.appId);
+        if (!appNamed) config.appId = defaultAppId();
 
         // Must intercept fetch/xhr first so _originalFetch is set before sendTraces
         interceptFetch();
@@ -871,11 +884,23 @@ const Zamu = (() => {
             metadata: ctx
         });
 
-        console.log('Zamu monitoring initialized', {
-            traceId: getTraceId(),
-            appId: config.appId || '(none)',
-            environment: config.environment,
-        });
+        let dashboard = null;
+        try {
+            dashboard = new URL('/dashboard.html', new URL(config.collectUrl, window.location?.href)).href;
+        } catch (e) {
+            // Leave it out.
+        }
+        console.log(
+            'Zamu monitoring initialized: recording this page as app "' + config.appId + '"'
+                + (appNamed ? '' : ' (its address; to name it, add data-app-id="your-app" to the script tag)'),
+            {
+                app: config.appId,
+                traceId: getTraceId(),
+                sendingTo: config.collectUrl,
+                dashboard,
+                environment: config.environment,
+            }
+        );
     }
 
     /**

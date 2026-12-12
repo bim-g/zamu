@@ -54,7 +54,13 @@ Port 8765 taken? Zamu stops and names a free port. Run `vendor/bin/zamu --port=8
 <script src="http://localhost:8765/trace.js" data-auto-init></script>
 ```
 
-Reload a page: the browser console says "Zamu monitoring initialized". Clicks, form submissions, JavaScript errors, requests and Web Vitals are now recorded.
+Reload a page: the browser console says `Zamu monitoring initialized: recording this page as app "localhost:8000"`, with the address of the dashboard. Clicks, form submissions, JavaScript errors, requests and Web Vitals are now recorded, each with the page's address.
+
+The app is named after the page's host and port unless you name it. With several apps, name each one, and pick it in the dashboard's "App" filter:
+
+```html
+<script src="http://localhost:8765/trace.js" data-auto-init data-app-id="shop"></script>
+```
 
 **3. Record what PHP does.** Start Zamu once per request, where every request begins (your `public/index.php`, for example), then record what you want to see:
 
@@ -63,7 +69,7 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Wepesi\Zamu\Zamu;
 
-Zamu::init(['component' => 'CheckoutController']); // joins the trace of the page that sent the request
+Zamu::init(['component' => 'CheckoutController']); // joins the trace and the app of the page that sent the request
 
 Zamu::recordAction('place_order', ['order_id' => $orderId]);
 

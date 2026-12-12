@@ -80,9 +80,14 @@ class Zamu
             self::$tracer->setComponent($options['component']);
         }
 
-        // Set app ID if provided
-        if (isset($options['appId'])) {
-            self::$tracer->setAppId($options['appId']);
+        // Set app ID: manual > the browser's X-App-ID header > the request's host,
+        // which is also the browser's default, so both sides name the app alike
+        $appId = $options['appId']
+            ?? $_SERVER['HTTP_X_APP_ID']
+            ?? $_SERVER['HTTP_HOST']
+            ?? null;
+        if (is_string($appId) && $appId !== '') {
+            self::$tracer->setAppId($appId);
         }
 
         self::$initialized = true;
