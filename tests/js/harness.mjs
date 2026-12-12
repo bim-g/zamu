@@ -12,7 +12,7 @@ export const COLLECT_URL = 'http://zamu.test/api/trace-collector';
 
 /**
  * A fake XMLHttpRequest: records the request, and finishes when the test
- * calls respond(status) or fail().
+ * calls respond(status), fail(), expire() or abort().
  */
 class FakeXMLHttpRequest {
     constructor() {
@@ -56,11 +56,25 @@ class FakeXMLHttpRequest {
         this.dispatch('loadend');
     }
 
+    /** A network error. */
     fail() {
+        this.finishWithout('error');
+    }
+
+    /** The request took longer than xhr.timeout. */
+    expire() {
+        this.finishWithout('timeout');
+    }
+
+    abort() {
+        this.finishWithout('abort');
+    }
+
+    finishWithout(type) {
         this.status = 0;
         this.readyState = 4;
         if (this.onreadystatechange) this.onreadystatechange();
-        this.dispatch('error');
+        this.dispatch(type);
         this.dispatch('loadend');
     }
 }

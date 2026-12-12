@@ -323,44 +323,55 @@ const Zamu = (() => {
         XMLHttpRequest.prototype.open = function (method, url, ...args) {
             this._zamuMethod = method;
             this._zamuUrl = url;
-            this._zamuStartTime = performance.now();
             return originalOpen.apply(this, [method, url, ...args]);
         };
 
-        XMLHttpRequest.prototype.send = function (...args) {
-            const self = this;
-            const onReadyStateChange = this.onreadystatechange;
+        // Record each request when it ends. Listeners are used rather than
+        // onreadystatechange, which the page may set (or replace) at any time,
+        // and "loadend" also fires after a network error, a timeout or an abort.
+        function listen(xhr) {
+            if (xhr._zamuListening) return;
+            xhr._zamuListening = true;
 
-            this.onreadystatechange = function () {
-                if (self.readyState === 4) {
-                    const duration = performance.now() - self._zamuStartTime;
+            xhr.addEventListener('error', () => { xhr._zamuFailure = 'Network error'; });
+            xhr.addEventListener('timeout', () => { xhr._zamuFailure = 'Timeout'; });
+            xhr.addEventListener('abort', () => { xhr._zamuFailure = 'Aborted'; });
+            xhr.addEventListener('loadend', () => {
+                try {
                     const event = {
                         trace_id: getTraceId(),
                         source: 'frontend',
                         type: 'xhr',
-                        name: self._zamuMethod + ' ' + self._zamuUrl,
-                        status: self.status,
-                        duration_ms: duration,
+                        name: xhr._zamuMethod + ' ' + xhr._zamuUrl,
+                        status: xhr.status,
+                        duration_ms: performance.now() - xhr._zamuStartTime,
                         timestamp: new Date().toISOString(),
                         metadata: {
-                            method: self._zamuMethod,
-                            url: self._zamuUrl,
-                            status: self.status,
+                            method: xhr._zamuMethod,
+                            url: xhr._zamuUrl,
+                            status: xhr.status,
                         },
                     };
 
-                    if (self.status >= 400) {
+                    if (xhr._zamuFailure) {
                         event.type = 'xhr_error';
-                        event.error_message = `HTTP ${self.status}`;
+                        event.error_message = xhr._zamuFailure;
+                    } else if (xhr.status >= 400) {
+                        event.type = 'xhr_error';
+                        event.error_message = `HTTP ${xhr.status}`;
                     }
 
                     addToBatch(event);
+                } catch (e) {
+                    // Zamu could not record it: the page's request is not affected.
                 }
+            });
+        }
 
-                if (onReadyStateChange) {
-                    onReadyStateChange.call(self);
-                }
-            };
+        XMLHttpRequest.prototype.send = function (...args) {
+            listen(this);
+            this._zamuFailure = null;
+            this._zamuStartTime = performance.now();
 
             // Add trace ID header
             this.setRequestHeader('X-Trace-ID', getTraceId());
