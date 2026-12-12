@@ -373,7 +373,7 @@ class Server
         echo json_encode([
             'status' => 'healthy',
             'timestamp' => date('c'),
-            'version' => '0.1.0',
+            'version' => '0.2.0',
             'project' => Config::projectName(Config::load())
         ]);
     }
