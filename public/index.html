@@ -83,11 +83,6 @@
             border-color: #667eea;
         }
 
-        .card-icon {
-            font-size: 40px;
-            margin-bottom: 15px;
-        }
-
         .card h3 {
             font-size: 18px;
             margin-bottom: 10px;
@@ -130,7 +125,7 @@
         }
 
         .feature-item:before {
-            content: "✓";
+            content: "-";
             color: #28a745;
             font-weight: bold;
             font-size: 18px;
@@ -210,60 +205,52 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>📊 Zamu Monitoring</h1>
+            <h1>Zamu Monitoring</h1>
             <p>Lightweight, Self-Hosted Observability</p>
         </div>
 
         <div class="content">
             <div class="status">
-                ✓ System is running and ready to use!
+                System is running and ready to use.
             </div>
 
             <div class="grid">
                 <a href="/dashboard.html" class="card">
-                    <div class="card-icon">📊</div>
                     <h3>Dashboard</h3>
                     <p>View and analyze all collected traces in real-time</p>
                 </a>
 
-                <a href="/demo.html" class="card">
-                    <div class="card-icon">🎮</div>
+                <a href="/public/demo.html" class="card">
                     <h3>Demo App</h3>
                     <p>Try the interactive demo and test the system</p>
                 </a>
 
                 <a href="/docs/README.md" class="card">
-                    <div class="card-icon">📖</div>
                     <h3>Documentation</h3>
                     <p>Complete API reference and setup guides</p>
                 </a>
 
                 <a href="/docs/EXAMPLES.md" class="card">
-                    <div class="card-icon">💡</div>
                     <h3>Code Examples</h3>
                     <p>Real-world usage examples for frontend and backend</p>
                 </a>
 
-                <a href="/example-js.html" class="card">
-                    <div class="card-icon">🌐</div>
+                <a href="/public/example-js.html" class="card">
                     <h3>JS Example</h3>
                     <p>JavaScript SDK integration reference with live examples</p>
                 </a>
 
-                <a href="/example-php.php" class="card">
-                    <div class="card-icon">🐘</div>
+                <a href="/public/example-php.php" class="card">
                     <h3>PHP Example</h3>
                     <p>PHP Tracer integration reference with live examples</p>
                 </a>
 
                 <a href="/QUICKSTART.md" class="card">
-                    <div class="card-icon">⚡</div>
                     <h3>Quick Start</h3>
                     <p>Get up and running in 5 minutes</p>
                 </a>
 
                 <a href="/api/health" class="card">
-                    <div class="card-icon">🔧</div>
                     <h3>API Health</h3>
                     <p>Check backend API status and version</p>
                 </a>
@@ -288,16 +275,16 @@
                 </div>
 
                 <div class="quick-links">
-                    <h3>📚 Quick Links</h3>
+                    <h3>Quick Links</h3>
                     <div class="links-grid">
-                        <a href="/dashboard.html" class="link">📊 View Dashboard</a>
-                        <a href="/demo.html" class="link">🎮 Try Demo</a>
-                        <a href="/QUICKSTART.md" class="link">⚡ Quick Start</a>
-                        <a href="/docs/README.md" class="link">📖 API Docs</a>
-                        <a href="/docs/EXAMPLES.md" class="link">💡 Examples</a>
-                        <a href="/example-js.html" class="link">🌐 JS Example</a>
-                        <a href="/example-php.php" class="link">🐘 PHP Example</a>
-                        <a href="/api/health" class="link">🔧 API Status</a>
+                        <a href="/dashboard.html" class="link">View Dashboard</a>
+                        <a href="/public/demo.html" class="link">Try Demo</a>
+                        <a href="/QUICKSTART.md" class="link">Quick Start</a>
+                        <a href="/docs/README.md" class="link">API Docs</a>
+                        <a href="/docs/EXAMPLES.md" class="link">Examples</a>
+                        <a href="/public/example-js.html" class="link">JS Example</a>
+                        <a href="/public/example-php.php" class="link">PHP Example</a>
+                        <a href="/api/health" class="link">API Status</a>
                     </div>
                 </div>
             </div>
