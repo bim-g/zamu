@@ -19,6 +19,9 @@ class Server
      */
     public static function handle(?Database $database = null): void
     {
+        // A PHP warning printed into the response would break its JSON: log it.
+        ini_set('display_errors', '0');
+
         header('Content-Type: application/json');
         header('Access-Control-Allow-Origin: *');
         header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -88,6 +91,29 @@ class Server
         }
     }
 
+    /**
+     * A query string parameter that must be a non-empty string; anything
+     * else (missing, empty, or an array such as ?source[]=x) gives null.
+     */
+    private static function stringParam(string $name): ?string
+    {
+        $value = $_GET[$name] ?? null;
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * A numeric query string parameter such as limit=50 or threshold=500ms,
+     * kept between 0 and 10000; anything without a number gives the default.
+     */
+    private static function intParam(string $name, int $default): int
+    {
+        $value = $_GET[$name] ?? null;
+        if (!is_string($value) || !preg_match('/\d+/', $value, $match)) {
+            return $default;
+        }
+        return min((int)$match[0], 10000);
+    }
+
     private static function handleTraceCollection($collector)
     {
         $input = file_get_contents('php://input');
@@ -152,14 +178,14 @@ class Server
             }
             echo json_encode($trace);
         } else {
-            $limit = $_GET['limit'] ?? 100;
-            $offset = $_GET['offset'] ?? 0;
+            $limit = self::intParam('limit', 100);
+            $offset = self::intParam('offset', 0);
             $filters = [
-                'source' => $_GET['source'] ?? null,
-                'component' => $_GET['component'] ?? null,
-                'app_id' => $_GET['app_id'] ?? null,
-                'start_date' => $_GET['start_date'] ?? null,
-                'end_date' => $_GET['end_date'] ?? null,
+                'source' => self::stringParam('source'),
+                'component' => self::stringParam('component'),
+                'app_id' => self::stringParam('app_id'),
+                'start_date' => self::stringParam('start_date'),
+                'end_date' => self::stringParam('end_date'),
             ];
 
             $traces = $database->getTraces((int)$limit, (int)$offset, array_filter($filters));
@@ -169,8 +195,8 @@ class Server
 
     private static function handleErrorQuery($database)
     {
-        $limit = $_GET['limit'] ?? 50;
-        $offset = $_GET['offset'] ?? 0;
+        $limit = self::intParam('limit', 50);
+        $offset = self::intParam('offset', 0);
 
         $errors = $database->getErrors((int)$limit, (int)$offset);
         echo json_encode(['errors' => $errors]);
@@ -178,12 +204,9 @@ class Server
 
     private static function handleSlowQuery($database)
     {
-        $threshold = $_GET['threshold'] ?? 500;
-        $limit = $_GET['limit'] ?? 50;
-        $offset = $_GET['offset'] ?? 0;
-
-        // Parse threshold (e.g., "500ms" → 500)
-        $threshold = (int)preg_replace('/[^0-9]/', '', $threshold);
+        $threshold = self::intParam('threshold', 500);
+        $limit = self::intParam('limit', 50);
+        $offset = self::intParam('offset', 0);
 
         $traces = $database->getSlowTraces($threshold, (int)$limit, (int)$offset);
         echo json_encode(['slow_traces' => $traces, 'threshold' => $threshold]);
@@ -191,10 +214,8 @@ class Server
 
     private static function handleSlowQueriesQuery($database)
     {
-        $threshold = $_GET['threshold'] ?? 100;
-        $limit = $_GET['limit'] ?? 50;
-
-        $threshold = (int)preg_replace('/[^0-9]/', '', $threshold);
+        $threshold = self::intParam('threshold', 100);
+        $limit = self::intParam('limit', 50);
 
         $queries = $database->getSlowQueries($threshold, (int)$limit);
         echo json_encode(['slow_queries' => $queries, 'threshold' => $threshold]);
@@ -202,7 +223,7 @@ class Server
 
     private static function handleMetricsQuery($database)
     {
-        $appId = $_GET['app_id'] ?? null;
+        $appId = self::stringParam('app_id');
         $metrics = $database->getMetrics($appId);
         $eventMetrics = $database->getEventMetrics($appId);
         $metrics['events'] = $eventMetrics;
@@ -211,10 +232,10 @@ class Server
 
     private static function handleEventsQuery($database)
     {
-        $traceId = $_GET['trace_id'] ?? null;
-        $type = $_GET['type'] ?? null;
-        $limit = (int)($_GET['limit'] ?? 100);
-        $offset = (int)($_GET['offset'] ?? 0);
+        $traceId = self::stringParam('trace_id');
+        $type = self::stringParam('type');
+        $limit = self::intParam('limit', 100);
+        $offset = self::intParam('offset', 0);
 
         $events = $database->getEvents($traceId, $type, $limit, $offset);
         echo json_encode(['events' => $events]);
@@ -222,36 +243,36 @@ class Server
 
     private static function handleEventsSummary($database)
     {
-        $traceId = $_GET['trace_id'] ?? null;
+        $traceId = self::stringParam('trace_id');
         $summary = $database->getEventsSummary($traceId);
         echo json_encode(['summary' => $summary]);
     }
 
     private static function handleWebVitals($database)
     {
-        $traceId = $_GET['trace_id'] ?? null;
+        $traceId = self::stringParam('trace_id');
         $vitals = $database->getWebVitals($traceId);
         echo json_encode(['vitals' => $vitals]);
     }
 
     private static function handleErrorEvents($database)
     {
-        $limit = (int)($_GET['limit'] ?? 50);
-        $offset = (int)($_GET['offset'] ?? 0);
+        $limit = self::intParam('limit', 50);
+        $offset = self::intParam('offset', 0);
         $errors = $database->getErrorEvents($limit, $offset);
         echo json_encode(['errors' => $errors]);
     }
 
     private static function handleEventTimeline($database)
     {
-        $traceId = $_GET['trace_id'] ?? null;
+        $traceId = self::stringParam('trace_id');
         if (!$traceId) {
             http_response_code(400);
             echo json_encode(['error' => 'trace_id is required']);
             return;
         }
-        $limit = (int)($_GET['limit'] ?? 1000);
-        $offset = (int)($_GET['offset'] ?? 0);
+        $limit = self::intParam('limit', 1000);
+        $offset = self::intParam('offset', 0);
         $events = $database->getEventTimeline($traceId, $limit, $offset);
         $summary = $database->getEventsSummary($traceId);
         echo json_encode(['events' => $events, 'summary' => $summary, 'trace_id' => $traceId]);
@@ -259,12 +280,12 @@ class Server
 
     private static function handleExport($database)
     {
-        $format = $_GET['format'] ?? 'json';
+        $format = self::stringParam('format') ?? 'json';
         $filters = [
-            'source' => $_GET['source'] ?? null,
-            'component' => $_GET['component'] ?? null,
-            'start_date' => $_GET['start_date'] ?? null,
-            'end_date' => $_GET['end_date'] ?? null,
+            'source' => self::stringParam('source'),
+            'component' => self::stringParam('component'),
+            'start_date' => self::stringParam('start_date'),
+            'end_date' => self::stringParam('end_date'),
         ];
 
         if ($format === 'csv') {
