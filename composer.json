@@ -2,7 +2,7 @@
     "name": "wepesi/zamu",
     "description": "Local tracing for PHP apps: follow a browser action through its requests to what PHP did, in a dashboard on your machine.",
     "type": "library",
-    "license": "MIT",
+    "license": "Apache-2.0",
     "keywords": ["tracing", "debugging", "monitoring", "observability", "development", "sqlite", "dashboard"],
     "homepage": "https://github.com/bim-g/zamu",
     "authors": [
