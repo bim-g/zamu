@@ -373,7 +373,7 @@ class Server
         echo json_encode([
             'status' => 'healthy',
             'timestamp' => date('c'),
-            'version' => '1.0.0'
+            'version' => '0.1.0'
         ]);
     }
 }
