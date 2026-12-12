@@ -39,6 +39,7 @@
     ],
     "scripts": {
         "start": "php bin/zamu",
-        "test": "phpunit"
+        "test": "phpunit",
+        "test-js": "node --test \"tests/js/*.test.mjs\""
     }
 }
