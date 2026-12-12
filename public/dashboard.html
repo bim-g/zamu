@@ -102,6 +102,7 @@
                     <table>
                         <thead>
                             <tr>
+                                <th>App</th>
                                 <th>Trace ID</th>
                                 <th>Source</th>
                                 <th>Events</th>
@@ -111,7 +112,7 @@
                         </thead>
                         <tbody id="recent-traces-list">
                             <tr>
-                                <td colspan="5" class="loading">Loading...</td>
+                                <td colspan="6" class="loading">Loading...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -245,6 +246,7 @@
                     <table>
                         <thead>
                             <tr>
+                                <th>App</th>
                                 <th>Trace ID</th>
                                 <th>Source</th>
                                 <th>Events</th>
@@ -254,7 +256,7 @@
                         </thead>
                         <tbody id="traces-list">
                             <tr>
-                                <td colspan="5" class="empty-state">Enter search criteria and click Search</td>
+                                <td colspan="6" class="empty-state">Enter search criteria and click Search</td>
                             </tr>
                         </tbody>
                     </table>
@@ -277,6 +279,7 @@
                     <table>
                         <thead>
                             <tr>
+                                <th>App</th>
                                 <th>Type</th>
                                 <th>Message</th>
                                 <th>URL</th>
@@ -286,7 +289,7 @@
                         </thead>
                         <tbody id="errors-list">
                             <tr>
-                                <td colspan="5" class="loading">Loading...</td>
+                                <td colspan="6" class="loading">Loading...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -316,6 +319,7 @@
                     <table>
                         <thead>
                             <tr>
+                                <th>App</th>
                                 <th>Trace ID</th>
                                 <th>Source</th>
                                 <th>Duration</th>
@@ -325,7 +329,7 @@
                         </thead>
                         <tbody id="slow-list">
                             <tr>
-                                <td colspan="5" class="empty-state">Set threshold and click "Find Slow Requests"</td>
+                                <td colspan="6" class="empty-state">Set threshold and click "Find Slow Requests"</td>
                             </tr>
                         </tbody>
                     </table>
@@ -713,7 +717,7 @@
 
                 const tbody = document.getElementById('recent-traces-list');
                 if (!data.traces || data.traces.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No traces found</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No traces found</td></tr>';
                     return;
                 }
 
@@ -729,6 +733,7 @@
 
                     return `
                         <tr onclick="viewTraceDetails('${escapeHtml(trace.trace_id)}')" title="Click to view details" style="cursor: pointer;">
+                            <td class="app-cell">${escapeHtml(trace.app_id || '-')}</td>
                             <td><span class="trace-id">${escapeHtml(trace.trace_id)}</span></td>
                             <td>${escapeHtml(trace.source)}</td>
                             <td>${eventCount}</td>
@@ -984,7 +989,7 @@
                         viewTraceDetails(trace.trace_id);
                     } else {
                         document.getElementById('traces-list').innerHTML =
-                            '<tr><td colspan="5" class="error-message">Trace not found</td></tr>';
+                            '<tr><td colspan="6" class="error-message">Trace not found</td></tr>';
                     }
                 } catch (error) {
                     console.error('Error fetching trace:', error);
@@ -1002,12 +1007,13 @@
 
                 const tbody = document.getElementById('traces-list');
                 if (!data.traces || data.traces.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No traces found</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No traces found</td></tr>';
                     return;
                 }
 
                 tbody.innerHTML = data.traces.map(trace => `
                     <tr onclick="viewTraceDetails('${escapeHtml(trace.trace_id)}')" title="Click to view details">
+                        <td class="app-cell">${escapeHtml(trace.app_id || '-')}</td>
                         <td><span class="trace-id">${escapeHtml(trace.trace_id)}</span></td>
                         <td>${escapeHtml(trace.source)}</td>
                         <td>-</td>
@@ -1024,7 +1030,7 @@
             document.getElementById('filter-trace-id').value = '';
             document.getElementById('filter-source').value = '';
             document.getElementById('traces-list').innerHTML =
-                '<tr><td colspan="5" class="empty-state">Enter search criteria and click Search</td></tr>';
+                '<tr><td colspan="6" class="empty-state">Enter search criteria and click Search</td></tr>';
         }
 
         // ========================
@@ -1037,7 +1043,7 @@
 
                 const tbody = document.getElementById('errors-list');
                 if (!data.errors || data.errors.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No error events found</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No error events found</td></tr>';
                     return;
                 }
 
@@ -1047,6 +1053,7 @@
 
                     return `
                         <tr onclick="showErrorEventDetail(${idx})" style="cursor: pointer;">
+                            <td class="app-cell" title="${escapeHtml(err.url || '')}">${escapeHtml(err.app_id || '-')}</td>
                             <td><span class="${getEventBadgeClass(err.event_type)}">${escapeHtml(err.event_type)}</span></td>
                             <td style="color: var(--error-text); max-width: 350px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(message)}</td>
                             <td style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-family: monospace;">${escapeHtml(err.url || '-')}</td>
@@ -1139,12 +1146,13 @@
 
                 const tbody = document.getElementById('slow-list');
                 if (!data.slow_traces || data.slow_traces.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No slow traces found</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No slow traces found</td></tr>';
                     return;
                 }
 
                 tbody.innerHTML = data.slow_traces.map(trace => `
                     <tr onclick="viewTraceDetails('${escapeHtml(trace.trace_id)}')" title="Click to view details" style="cursor: pointer;">
+                        <td class="app-cell">${escapeHtml(trace.app_id || '-')}</td>
                         <td><span class="trace-id">${escapeHtml(trace.trace_id)}</span></td>
                         <td>${escapeHtml(trace.source)}</td>
                         <td><span class="badge badge-slow">${formatDuration(trace.duration_ms)}</span></td>
