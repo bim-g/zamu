@@ -135,6 +135,45 @@ final class ServerTest extends TestCase
         self::assertContains('fetch_error', $errorTypes);
     }
 
+    public function testArrayQueryParametersAreIgnoredAndTheAnswerStaysJson(): void
+    {
+        $this->postJson('/api/trace-collector', ['trace_id' => 'aaaa8888-1', 'type' => 'click']);
+
+        $paths = [
+            '/api/traces?source[]=x&component[]=x&app_id[]=x&start_date[]=x&limit[]=5',
+            '/api/traces/errors?limit[]=5&offset[]=1',
+            '/api/traces/slow?threshold[]=5',
+            '/api/queries/slow?threshold[]=5',
+            '/api/events?trace_id[]=x&type[]=x',
+            '/api/events/summary?trace_id[]=x',
+            '/api/events/web-vitals?trace_id[]=x',
+            '/api/events/errors?limit[]=x',
+            '/api/metrics?app_id[]=x',
+            '/api/export?format[]=csv&source[]=x',
+        ];
+
+        foreach ($paths as $path) {
+            $response = $this->request('GET', $path);
+            self::assertSame(200, $response['status'], $path);
+            self::assertStringNotContainsString('Warning', $response['body'], $path);
+            $this->json($response);
+        }
+
+        // An ignored filter means no filter: the trace is listed.
+        $traces = $this->json($this->request('GET', '/api/traces?source[]=x'))['traces'];
+        self::assertContains('aaaa8888-1', array_column($traces, 'trace_id'));
+
+        // The timeline needs a trace ID, and an array is not one.
+        self::assertSame(400, $this->request('GET', '/api/events/timeline?trace_id[]=x')['status']);
+    }
+
+    public function testNumericParameters(): void
+    {
+        self::assertSame(500, $this->json($this->request('GET', '/api/traces/slow?threshold=500ms'))['threshold']);
+        self::assertSame(500, $this->json($this->request('GET', '/api/traces/slow?threshold=abc'))['threshold']);
+        self::assertSame(10000, $this->json($this->request('GET', '/api/queries/slow?threshold=99999999999999999999'))['threshold']);
+    }
+
     public function testCsvExport(): void
     {
         $response = $this->request('GET', '/api/export?format=csv');
