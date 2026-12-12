@@ -19,3 +19,8 @@ tmpclaude-*-cwd
 /.phpunit.result.cache
 /.phpunit.cache/
 /_site/
+
+# Website build (npm run docs:build)
+/node_modules/
+/docs/.vitepress/dist/
+/docs/.vitepress/cache/

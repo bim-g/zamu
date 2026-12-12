@@ -163,7 +163,7 @@ foreach (['dashboard.html', 'trace-detail.html'] as $page) {
     $count = 0;
     $html = preg_replace('#<meta charset="UTF-8">#i', $inject, $html, 1, $count);
     // The examples page is not part of the website: link to the documentation.
-    $html = str_replace('href="examples.html"', 'href="https://github.com/bim-g/zamu/blob/master/docs/README.md"', $html);
+    $html = str_replace('href="examples.html"', 'href="../setup.html"', $html);
     if ($count !== 1) {
         fwrite(STDERR, "No <meta charset> in public/$page\n");
         exit(1);

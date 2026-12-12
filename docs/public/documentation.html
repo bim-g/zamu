@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Documentation: Zamu</title>
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="https://bim-g.github.io/zamu/setup.html">
+    <meta http-equiv="refresh" content="0; url=setup.html">
+    <script>
+        // The documentation is now split into pages. Old links with a
+        // #section go to the page that now holds that section.
+        (function () {
+            var base = '';
+            var pages = {
+                'local-only': 'setup.html#local-development-only',
+                'requirements': 'setup.html#requirements',
+                'quick-start': 'setup.html',
+                'how-it-works': 'setup.html#how-it-works',
+                'plain-php': 'setup.html#3-set-up-php',
+                'browser-events': 'recording.html#in-the-browser',
+                'production': 'guides.html#keeping-it-out-of-production',
+                'frameworks': 'guides.html#frameworks',
+                'other-origin': 'guides.html#a-frontend-on-another-port',
+                'jobs': 'guides.html#background-jobs-and-scripts',
+                'apps': 'guides.html#several-apps',
+                'hitilafu': 'guides.html#with-hitilafu',
+                'storage': 'guides.html#where-traces-are-stored',
+                'troubleshooting': 'troubleshooting.html',
+                'command': 'reference.html#command-line',
+                'configuration': 'reference.html#configuration',
+                'browser-sdk': 'reference.html#browser-sdk',
+                'php-sdk': 'reference.html#php-sdk',
+                'http-api': 'reference.html#http-api',
+                'stored-data': 'reference.html#stored-data',
+                'contributing': 'https://github.com/bim-g/zamu/blob/master/docs/README.md#contributing'
+            };
+            var target = pages[location.hash.slice(1)] || 'setup.html';
+            location.replace(target.indexOf('https:') === 0 ? target : base + target);
+        })();
+    </script>
+</head>
+<body>
+    <p>The documentation has moved: <a href="setup.html">Set up Zamu</a>.</p>
+</body>
+</html>

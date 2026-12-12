@@ -18,7 +18,7 @@
         <div class="site-header__inner">
             <a class="wordmark" href="./"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect x="10" y="8" width="44" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="5"/><line x1="10" y1="15" x2="54" y2="15" stroke="currentColor" stroke-width="4"/><line x1="32" y1="30" x2="32" y2="40" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><g><rect x="18" y="40" width="28" height="7" rx="3.5" fill="#1a7f37"/><rect x="18" y="50" width="28" height="7" rx="3.5" fill="#1a7f37"/></g></svg>zamu</a>
             <nav class="site-nav" aria-label="Main">
-                <a href="https://github.com/bim-g/zamu/blob/master/docs/README.md">Documentation</a>
+                <a href="setup.html">Documentation</a>
                 <a href="demo/dashboard.html">Live demo</a>
                 <a href="https://github.com/bim-g/zamu">GitHub</a>
             </nav>
@@ -36,7 +36,7 @@
                     <code id="install-command">composer require --dev wepesi/zamu</code>
                     <button class="copy-button" type="button" data-copy="#install-command">Copy</button>
                 </div>
-                <a class="install__docs" href="https://github.com/bim-g/zamu/blob/master/docs/setup.md">Read the documentation</a>
+                <a class="install__docs" href="setup.html">Read the documentation</a>
             </div>
         </section>
 
@@ -105,7 +105,7 @@
                 <li>
                     <div>
                         <h3>Start Zamu in PHP, and record what matters</h3>
-                        <p><code>Zamu::init()</code> at the start of each request joins the browser's trace. PHP records nothing by itself: add a call wherever something is worth seeing, and <a href="https://github.com/bim-g/zamu/blob/master/docs/setup.md#record-uncaught-errors">record uncaught errors</a>.</p>
+                        <p><code>Zamu::init()</code> at the start of each request joins the browser's trace. PHP records nothing by itself: add a call wherever something is worth seeing, and <a href="setup.html#record-uncaught-errors">record uncaught errors</a>.</p>
 <pre class="code"><code>use Wepesi\Zamu\Zamu;
 
 <mark>Zamu::init(['component' =&gt; 'CheckoutController']);</mark> <span class="c">// joins the browser's trace</span>
