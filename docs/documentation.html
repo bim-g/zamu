@@ -94,14 +94,14 @@
                 <p><strong>1. Install Zamu and start it</strong> in a terminal. Leave it running: it serves the dashboard, the browser script and the collector the script sends its events to.</p>
 <pre class="code"><code>composer require --dev wepesi/zamu
 vendor/bin/zamu</code></pre>
-<pre class="code"><code>Zamu is running on http://localhost:8000
-  Dashboard:   http://localhost:8000/dashboard.html
+<pre class="code"><code>Zamu is running on http://localhost:8765
+  Dashboard:   http://localhost:8765/dashboard.html
   Database:    /path/to/your-app/vendor/wepesi/zamu/data/traces.sqlite
-  Browser SDK: &lt;script src="http://localhost:8000/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
-                <p>Port 8000 taken? Use <code>vendor/bin/zamu --port=9000</code>, and the same port in the script address below.</p>
+  Browser SDK: &lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
+                <p>Port 8765 taken? Zamu stops and names a free port. Use <code>vendor/bin/zamu --port=8766</code>, say, and the same port in the script address below. Each project that runs Zamu at the same time needs its own port.</p>
 
                 <p><strong>2. Add the script to your pages</strong>, in the <code>&lt;head&gt;</code>, before your own scripts so that their requests and errors are captured:</p>
-<pre class="code"><code><mark>&lt;script src="http://localhost:8000/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
+<pre class="code"><code><mark>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
                 <p>Reload the page: the browser console shows "Zamu monitoring initialized". Clicks, form submissions, JavaScript errors, requests and Web Vitals are now recorded.</p>
 
                 <p><strong>3. Record what PHP does.</strong> Call <code>Zamu::init()</code> once at the start of each request, then record what is worth seeing:</p>
@@ -126,7 +126,7 @@ try {
     throw $e;
 }</code></pre>
 
-                <p><strong>4. Open the dashboard</strong> at <code>http://localhost:8000/dashboard.html</code>. Use your app, then pick a trace: the page's events and PHP's events (marked "PHP") are on one timeline. The browser sends its events in batches, so they can take up to five seconds to appear.</p>
+                <p><strong>4. Open the dashboard</strong> at <code>http://localhost:8765/dashboard.html</code>. Use your app, then pick a trace: the page's events and PHP's events (marked "PHP") are on one timeline. The browser sends its events in batches, so they can take up to five seconds to appear.</p>
             </section>
 
             <section id="how-it-works" aria-labelledby="how-it-works-h">
@@ -212,7 +212,7 @@ final class Trace
 }</code></pre>
                 <p>Do the same for the script tag: print it only in development.</p>
 <pre class="code"><code>&lt;?php if (getenv('APP_ENV') === 'local'): ?&gt;
-    &lt;script src="http://localhost:8000/trace.js" data-auto-init data-app-id="shop"&gt;&lt;/script&gt;
+    &lt;script src="http://localhost:8765/trace.js" data-auto-init data-app-id="shop"&gt;&lt;/script&gt;
 &lt;?php endif; ?&gt;</code></pre>
             </section>
 
@@ -343,7 +343,7 @@ try {
     Zamu.recordError(e.message, e.stack, { key: 'settings' });
 }</code></pre>
                 <p>To tune what is captured, set options as <code>data-</code> attributes on the script tag, or start Zamu yourself:</p>
-<pre class="code"><code>&lt;script src="http://localhost:8000/trace.js"&gt;&lt;/script&gt;
+<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js"&gt;&lt;/script&gt;
 &lt;script&gt;
     Zamu.init({
         appId: 'shop',
@@ -357,7 +357,7 @@ try {
             <section id="apps" aria-labelledby="apps-h">
                 <h2 id="apps-h">Several apps</h2>
                 <p>One Zamu can record several apps. Give each one an ID, in the browser and in PHP, and pick it in the dashboard's "App" filter:</p>
-<pre class="code"><code>&lt;script src="http://localhost:8000/trace.js" data-auto-init <mark>data-app-id="shop"</mark>&gt;&lt;/script&gt;</code></pre>
+<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js" data-auto-init <mark>data-app-id="shop"</mark>&gt;&lt;/script&gt;</code></pre>
 <pre class="code"><code>Zamu::init([<mark>'appId' =&gt; 'shop'</mark>]);</code></pre>
                 <p>The apps must use the same database file as <code>vendor/bin/zamu</code>: see <a href="#storage">Where traces are stored</a>.</p>
             </section>
@@ -372,7 +372,7 @@ Zamu::init();
 
 Hitilafu::register()
 <mark>    -&gt;onError(fn (\Throwable $e) =&gt; Zamu::recordException($e))</mark>
-    -&gt;setTraceUrl('http://localhost:8000/trace-detail.html?id=%id');</code></pre>
+    -&gt;setTraceUrl('http://localhost:8765/trace-detail.html?id=%id');</code></pre>
                 <p>The exception then appears in the trace with the click and the request that caused it, and the error page shows the request's trace ID as a link to it. <code>setTraceUrl()</code> needs Hitilafu 0.3 or newer.</p>
             </section>
 
@@ -420,13 +420,14 @@ vendor/bin/zamu</code></pre>
 
             <section id="command" aria-labelledby="command-h">
                 <h2 id="command-h">Command line</h2>
-<pre class="code"><code>vendor/bin/zamu [--port=8000]</code></pre>
+<pre class="code"><code>vendor/bin/zamu [--port=8765]</code></pre>
                 <p>Starts PHP's built-in web server on <code>http://localhost:&lt;port&gt;</code> with the dashboard, the example pages, <code>trace.js</code> and the HTTP API under <code>/api</code>. It prints the addresses and the database file in use. Stop it with Ctrl+C.</p>
+                <p>If something already answers on the port (your app, or Zamu for another project), it stops with exit code 1 and names a free port. Without this check, PHP's built-in server on Windows would share the port, and another project's events could reach this Zamu.</p>
                 <div class="table-wrap">
                     <table>
                         <thead><tr><th>Option</th><th>Meaning</th></tr></thead>
                         <tbody>
-                            <tr><td><code>--port=&lt;n&gt;</code></td><td>Port to listen on. Default <code>8000</code>.</td></tr>
+                            <tr><td><code>--port=&lt;n&gt;</code></td><td>Port to listen on. Default <code>8765</code>.</td></tr>
                             <tr><td><code>--help</code></td><td>Show the usage.</td></tr>
                         </tbody>
                     </table>
@@ -468,7 +469,7 @@ vendor/bin/zamu</code></pre>
             <section id="browser-sdk" aria-labelledby="browser-sdk-h">
                 <h2 id="browser-sdk-h">Browser SDK</h2>
                 <h3>Loading</h3>
-<pre class="code"><code>&lt;script src="http://localhost:8000/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
+<pre class="code"><code>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</code></pre>
                 <p><code>data-auto-init</code> starts Zamu with options from <code>data-</code> attributes. Without it, call <code>Zamu.init(options)</code> yourself. Load it before your own scripts.</p>
 
                 <h3>Options</h3>

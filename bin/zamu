@@ -4,19 +4,22 @@
 /**
  * Start the Zamu dashboard and API on PHP's built-in web server.
  *
- *   vendor/bin/zamu               http://localhost:8000
+ *   vendor/bin/zamu               http://localhost:8765
  *   vendor/bin/zamu --port=9000   another port
+ *
+ * It stops with an error when the port is already in use (by your app or by
+ * Zamu for another project), so traces never go to the wrong Zamu.
  *
  * Zamu is a local development tool with no authentication, so it only
  * listens on this machine.
  */
 
 $host = 'localhost';
-$port = 8000;
+$port = 8765;
 
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--help' || $arg === '-h') {
-        echo "Usage: zamu [--port=8000]\n\n";
+        echo "Usage: zamu [--port=8765]\n\n";
         echo "Starts the Zamu dashboard and API on http://localhost:<port>.\n";
         echo "Traces are stored in data/traces.sqlite in the Zamu package; set the\n";
         echo "ZAMU_DATABASE environment variable to use another file.\n";
@@ -29,6 +32,39 @@ foreach (array_slice($argv, 1) as $arg) {
     }
     fwrite(STDERR, "Unknown option: $arg\nRun `zamu --help` for the options.\n");
     exit(2);
+}
+
+/**
+ * Whether something already answers on the port, over IPv4 or IPv6. On Windows
+ * PHP's built-in server can listen on a port that is already in use, so the
+ * launcher checks before starting.
+ */
+function zamuPortInUse(int $port): bool
+{
+    foreach (['127.0.0.1', '[::1]'] as $address) {
+        $connection = @stream_socket_client("tcp://$address:$port", $errno, $errstr, 0.5);
+        if ($connection !== false) {
+            fclose($connection);
+            return true;
+        }
+    }
+    return false;
+}
+
+if (zamuPortInUse($port)) {
+    $free = null;
+    for ($candidate = $port + 1; $candidate < min($port + 50, 65536); $candidate++) {
+        if (!zamuPortInUse($candidate)) {
+            $free = $candidate;
+            break;
+        }
+    }
+    fwrite(STDERR, "Port $port is already in use: by your app, or by Zamu for another project.\n");
+    fwrite(STDERR, $free !== null
+        ? "Start Zamu on a free port:  zamu --port=$free\n"
+        : "Start Zamu on a free port with  zamu --port=<port>\n");
+    fwrite(STDERR, "and use that port in the trace.js address too.\n");
+    exit(1);
 }
 
 $public = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
