@@ -18,6 +18,8 @@ foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--help' || $arg === '-h') {
         echo "Usage: zamu [--port=8000]\n\n";
         echo "Starts the Zamu dashboard and API on http://localhost:<port>.\n";
+        echo "Traces are stored in data/traces.sqlite in the Zamu package; set the\n";
+        echo "ZAMU_DATABASE environment variable to use another file.\n";
         echo "Zamu has no authentication: keep it on your own machine.\n";
         exit(0);
     }
@@ -30,10 +32,14 @@ foreach (array_slice($argv, 1) as $arg) {
 }
 
 $public = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
+require $public . DIRECTORY_SEPARATOR . 'autoload.php';
+
 $url = "http://$host:$port";
+$database = \Wepesi\Zamu\Config::databasePath(\Wepesi\Zamu\Config::load());
 
 echo "Zamu is running on $url\n";
 echo "  Dashboard:   $url/dashboard.html\n";
+echo "  Database:    $database\n";
 echo "  Browser SDK: <script src=\"$url/trace.js\" data-auto-init></script>\n";
 echo "Press Ctrl+C to stop.\n\n";
 

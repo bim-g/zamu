@@ -3,6 +3,7 @@
 namespace Wepesi\Zamu\Tests;
 
 use PHPUnit\Framework\TestCase;
+use Wepesi\Zamu\Database;
 
 /**
  * The HTTP API and the dashboard files, served by PHP's built-in web server
@@ -15,6 +16,7 @@ final class ServerTest extends TestCase
     private static $server = null;
     private static string $baseUrl = '';
     private static string $workDir = '';
+    private static string $database = '';
 
     public static function setUpBeforeClass(): void
     {
@@ -26,15 +28,19 @@ final class ServerTest extends TestCase
         fclose($probe);
         $port = (int)substr($address, strrpos($address, ':') + 1);
 
-        // The server stores traces relative to its working directory: give it
-        // an empty one so the tests never touch a real trace database.
+        // Run the server from an empty working directory (the database must not
+        // depend on it) and point it at a temporary database with ZAMU_DATABASE,
+        // so the tests never touch a real one.
         self::$workDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'zamu-server-test-' . bin2hex(random_bytes(4));
         mkdir(self::$workDir);
+        self::$database = self::$workDir . DIRECTORY_SEPARATOR . 'db' . DIRECTORY_SEPARATOR . 'traces.sqlite';
+        $env = getenv();
+        $env['ZAMU_DATABASE'] = self::$database;
 
         $public = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
         $command = [PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $public, $public . DIRECTORY_SEPARATOR . 'router.php'];
         $null = DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null';
-        self::$server = proc_open($command, [['pipe', 'r'], ['file', $null, 'w'], ['file', $null, 'w']], $pipes, self::$workDir);
+        self::$server = proc_open($command, [['pipe', 'r'], ['file', $null, 'w'], ['file', $null, 'w']], $pipes, self::$workDir, $env);
         if (!is_resource(self::$server)) {
             self::markTestSkipped('Cannot start the PHP built-in web server.');
         }
@@ -229,6 +235,27 @@ final class ServerTest extends TestCase
 
         self::assertSame(200, $response['status']);
         self::assertStringContainsString('X-Trace-ID', $response['headers']['access-control-allow-headers']);
+    }
+
+    public function testTracesAreStoredInTheConfiguredDatabaseNotTheWorkingDirectory(): void
+    {
+        $this->postJson('/api/trace-collector', ['trace_id' => 'eeee5555-1', 'type' => 'click']);
+
+        self::assertFileExists(self::$database);
+        self::assertNotNull((new Database(self::$database))->getTrace('eeee5555-1'));
+        self::assertDirectoryDoesNotExist(self::$workDir . DIRECTORY_SEPARATOR . 'data');
+    }
+
+    public function testTheDemoTraceWrittenByTheSdkIsReadByTheApi(): void
+    {
+        $data = $this->json($this->request('POST', '/api/demo-trace'));
+
+        self::assertTrue($data['success']);
+        $response = $this->request('GET', '/api/traces/' . $data['trace_id']);
+        self::assertSame(200, $response['status']);
+        $trace = $this->json($response);
+        self::assertCount(2, $trace['queries']);
+        self::assertCount(2, $trace['api_calls']);
     }
 
     public function testTheDashboardFilesAreServed(): void

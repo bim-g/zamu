@@ -28,19 +28,9 @@ class Server
         }
 
         try {
-            // Load configuration
-            $configPath = __DIR__ . '/../config/config.json';
-            if (!file_exists($configPath)) {
-                throw new Exception("Config file not found at $configPath");
-            }
-            $config = json_decode(file_get_contents($configPath), true);
-
-            // Initialize database
-            $dbPath = $config['database']['path'] ?? __DIR__ . '/../data/traces.sqlite';
-            if (!is_dir(dirname($dbPath))) {
-                mkdir(dirname($dbPath), 0755, true);
-            }
-            $database = new Database($dbPath);
+            // Same config and database as Zamu::init() (see Config)
+            $config = Config::load();
+            $database = new Database(Config::databasePath($config));
             $collector = new TraceCollector($database);
 
             // Parse request
