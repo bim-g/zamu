@@ -71,9 +71,12 @@ $public = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
 require $public . DIRECTORY_SEPARATOR . 'autoload.php';
 
 $url = "http://$host:$port";
-$database = \Wepesi\Zamu\Config::databasePath(\Wepesi\Zamu\Config::load());
+$config = \Wepesi\Zamu\Config::load();
+$database = \Wepesi\Zamu\Config::databasePath($config);
+$project = \Wepesi\Zamu\Config::projectName($config);
 
 echo "Zamu is running on $url\n";
+echo "  Project:     $project\n";
 echo "  Dashboard:   $url/dashboard.html\n";
 echo "  Database:    $database\n";
 echo "  Browser SDK: <script src=\"$url/trace.js\" data-auto-init></script>\n";

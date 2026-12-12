@@ -447,6 +447,14 @@ vendor/bin/zamu</code></pre>
                 </ol>
                 <p>A relative path is relative to the Zamu package (<code>vendor/wepesi/zamu</code> once installed), never to the current folder. The folder is created when missing.</p>
 
+                <h3>Project name</h3>
+                <p>The dashboard, the trace page's tab and the start message show the name of the project this Zamu belongs to, so two projects' Zamu can be told apart. The first one set wins:</p>
+                <ol>
+                    <li>the <code>ZAMU_PROJECT</code> environment variable</li>
+                    <li><code>project</code> in <code>config/config.json</code></li>
+                    <li>the folder that holds <code>vendor/</code>: <code>shop</code> for <code>shop/vendor/wepesi/zamu</code></li>
+                </ol>
+
                 <h3>config/config.json</h3>
 <pre class="code"><code>{
   "database": {
@@ -460,6 +468,7 @@ vendor/bin/zamu</code></pre>
                         <tbody>
                             <tr><td><code>database.path</code></td><td><code>data/traces.sqlite</code></td><td>Database file, see above.</td></tr>
                             <tr><td><code>database.retention_days</code></td><td><code>30</code></td><td>The cleanup (<code>POST /api/cleanup</code>, the dashboard's cleanup button) deletes traces older than this.</td></tr>
+                            <tr><td><code>project</code></td><td>the folder that holds <code>vendor/</code></td><td>Project name, see above.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -655,7 +664,7 @@ vendor/bin/zamu</code></pre>
                             <tr><td><code>GET /api/metrics</code></td><td><code>app_id</code></td><td>Trace, error, query and event counts and durations</td></tr>
                             <tr><td><code>GET /api/apps</code></td><td></td><td><code>{"apps": [...]}</code>: the app IDs seen</td></tr>
                             <tr><td><code>GET /api/export</code></td><td><code>format</code> (<code>json</code> or <code>csv</code>), <code>source</code>, <code>component</code>, <code>start_date</code>, <code>end_date</code></td><td>All matching traces as a download</td></tr>
-                            <tr><td><code>GET /api/health</code></td><td></td><td><code>{"status": "healthy", ...}</code></td></tr>
+                            <tr><td><code>GET /api/health</code></td><td></td><td><code>{"status": "healthy", "version": ..., "project": ...}</code></td></tr>
                         </tbody>
                     </table>
                 </div>

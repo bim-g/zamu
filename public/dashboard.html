@@ -416,6 +416,20 @@
             return url + sep + 'app_id=' + encodeURIComponent(currentAppFilter);
         }
 
+        // The project this Zamu belongs to, so two projects' dashboards can be told apart.
+        async function loadProjectName() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                if (data.project) {
+                    document.querySelector('header h1').textContent = 'Zamu: ' + data.project;
+                    document.title = data.project + ' - Zamu';
+                }
+            } catch (e) {
+                console.warn('Failed to load the project name:', e);
+            }
+        }
+
         async function loadAppList() {
             try {
                 const response = await fetch(`${API_BASE}/apps`);
@@ -522,6 +536,7 @@
         // ========================
         function init() {
             setupNavigation();
+            loadProjectName();
             loadAppList();
             loadMetrics();
             loadRecentTraces();

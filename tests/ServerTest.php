@@ -29,7 +29,10 @@ final class ServerTest extends TestCase
 
         self::assertSame(200, $response['status']);
         self::assertStringStartsWith('application/json', $response['headers']['content-type']);
-        self::assertSame('healthy', $this->json($response)['status']);
+        $data = $this->json($response);
+        self::assertSame('healthy', $data['status']);
+        self::assertIsString($data['project']);
+        self::assertNotSame('', $data['project']);
     }
 
     public function testCollectingAnEventMakesItVisibleInTheTrace(): void
