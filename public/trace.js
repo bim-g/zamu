@@ -940,7 +940,7 @@ const Zamu = (() => {
         setTraceId,
         getTraceId: getTraceIdValue,
         flush,
-        version: '1.0.0',
+        version: '0.1.0',
 
         // State inspection API
         getBatchSize: function () {
