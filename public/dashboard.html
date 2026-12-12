@@ -18,7 +18,7 @@
     <div class="container">
         <header>
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h1 id="dashboard-title">Zamu Monitoring Dashboard</h1>
+                <h1>Zamu Monitoring Dashboard</h1>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
                     <span class="theme-icon"></span>
                 </button>
@@ -412,7 +412,7 @@
                 const response = await fetch(`${API_BASE}/health`);
                 const data = await response.json();
                 if (data.project) {
-                    document.getElementById('dashboard-title').textContent = 'Zamu: ' + data.project;
+                    document.querySelector('header h1').textContent = 'Zamu: ' + data.project;
                     document.title = data.project + ' - Zamu';
                 }
             } catch (e) {
