@@ -34,6 +34,8 @@ $database = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'zamu-demo-' . getmypid()
 // 1. Record the sample traces.
 $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/seed.php');
 putenv('ZAMU_DATABASE=' . $database);
+// The sample traces come from a shop called duka: the dashboard shows its name.
+putenv('ZAMU_PROJECT=duka');
 exec($command, $output, $status);
 if ($status !== 0 || $output === []) {
     fwrite(STDERR, "seed.php failed\n");
@@ -71,6 +73,7 @@ $eventTypes = ['', 'click', 'form_submit', 'fetch', 'fetch_error', 'xhr', 'xhr_e
     'console_error', 'console_warn', 'web_vital', 'lifecycle', 'session_context'];
 
 $ask('/api/apps');
+$ask('/api/health');
 foreach (['', 'duka', 'blog'] as $app) {
     $filter = $app === '' ? [] : ['app_id' => $app];
     $ask('/api/metrics', $filter);

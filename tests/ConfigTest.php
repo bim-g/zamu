@@ -8,24 +8,48 @@ use Wepesi\Zamu\Config;
 final class ConfigTest extends TestCase
 {
     private string|false $previousEnv = false;
+    private string|false $previousProject = false;
     private string $previousCwd = '';
 
     protected function setUp(): void
     {
         $this->previousEnv = getenv('ZAMU_DATABASE');
         putenv('ZAMU_DATABASE');
+        $this->previousProject = getenv('ZAMU_PROJECT');
+        putenv('ZAMU_PROJECT');
         $this->previousCwd = (string)getcwd();
     }
 
     protected function tearDown(): void
     {
         $this->previousEnv === false ? putenv('ZAMU_DATABASE') : putenv('ZAMU_DATABASE=' . $this->previousEnv);
+        $this->previousProject === false ? putenv('ZAMU_PROJECT') : putenv('ZAMU_PROJECT=' . $this->previousProject);
         chdir($this->previousCwd);
     }
 
     private static function root(string $relative): string
     {
         return Config::packageRoot() . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+    }
+
+    public function testTheProjectIsTheFolderThatHoldsVendor(): void
+    {
+        self::assertSame('shop', Config::projectName([], '/home/me/shop/vendor/wepesi/zamu'));
+        self::assertSame('shop', Config::projectName([], 'C:\\www\\shop\\vendor\\wepesi\\zamu\\'));
+    }
+
+    public function testOutsideVendorTheProjectIsTheZamuFolder(): void
+    {
+        self::assertSame('zamu', Config::projectName([], '/home/me/zamu'));
+    }
+
+    public function testTheProjectNameCanBeSet(): void
+    {
+        $root = '/home/me/shop/vendor/wepesi/zamu';
+        self::assertSame('Shop API', Config::projectName(['project' => ' Shop API '], $root));
+
+        putenv('ZAMU_PROJECT=from-env');
+        self::assertSame('from-env', Config::projectName(['project' => 'Shop API'], $root));
     }
 
     public function testTheDefaultIsDataTracesSqliteInThePackage(): void

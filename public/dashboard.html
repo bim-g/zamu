@@ -18,7 +18,7 @@
     <div class="container">
         <header>
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h1>Zamu Monitoring Dashboard</h1>
+                <h1 id="dashboard-title">Zamu Monitoring Dashboard</h1>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
                     <span class="theme-icon"></span>
                 </button>
@@ -406,6 +406,20 @@
             return url + sep + 'app_id=' + encodeURIComponent(currentAppFilter);
         }
 
+        // The project this Zamu belongs to, so two projects' dashboards can be told apart.
+        async function loadProjectName() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                if (data.project) {
+                    document.getElementById('dashboard-title').textContent = 'Zamu: ' + data.project;
+                    document.title = data.project + ' - Zamu';
+                }
+            } catch (e) {
+                console.warn('Failed to load the project name:', e);
+            }
+        }
+
         async function loadAppList() {
             try {
                 const response = await fetch(`${API_BASE}/apps`);
@@ -512,6 +526,7 @@
         // ========================
         function init() {
             setupNavigation();
+            loadProjectName();
             loadAppList();
             loadMetrics();
             loadRecentTraces();

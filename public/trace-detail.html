@@ -221,6 +221,9 @@
 
                 // Update top bar
                 document.title = `Trace ${traceId.substring(0, 12)}... - Zamu`;
+                fetch(`${API_BASE}/health`).then(r => r.json()).then(health => {
+                    if (health.project) document.title = `Trace ${traceId.substring(0, 12)}... - ${health.project} - Zamu`;
+                }).catch(() => {});
                 document.getElementById('trace-source').textContent = 'Source: ' + (traceData.source || '-');
                 if (traceData.app_id) {
                     const appEl = document.getElementById('trace-app-id');

@@ -76,6 +76,37 @@ final class Config
         return $path;
     }
 
+    /**
+     * The name of the project this Zamu belongs to, shown in the dashboard
+     * and the start message so two projects' Zamu can be told apart:
+     *   1. the ZAMU_PROJECT environment variable
+     *   2. project in config/config.json
+     *   3. the folder that holds vendor/, when Zamu is installed in an app
+     *      (<project>/vendor/wepesi/zamu)
+     *   4. the Zamu package's own folder name
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function projectName(array $config, ?string $packageRoot = null): string
+    {
+        $name = getenv('ZAMU_PROJECT') ?: null;
+        if ($name === null || trim($name) === '') {
+            $configured = $config['project'] ?? null;
+            $name = is_string($configured) ? $configured : null;
+        }
+        if ($name !== null && trim($name) !== '') {
+            return trim($name);
+        }
+
+        $root = rtrim(str_replace('\\', '/', $packageRoot ?? self::packageRoot()), '/');
+        $parts = explode('/', $root);
+        $count = count($parts);
+        if ($count >= 4 && $parts[$count - 3] === 'vendor') {
+            return $parts[$count - 4];
+        }
+        return $parts[$count - 1];
+    }
+
     private static function isAbsolute(string $path): bool
     {
         return $path[0] === '/' || $path[0] === '\\' || preg_match('#^[A-Za-z]:[/\\\\]#', $path) === 1;
