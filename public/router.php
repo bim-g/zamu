@@ -5,8 +5,9 @@
  *
  *   php -S localhost:8765 -t public public/router.php
  *
- * Requests under /api go to the Zamu API; everything else (the dashboard,
- * trace.js, the demo pages) is served as a static file.
+ * Requests under /api go to the Zamu API, / goes to the dashboard, and
+ * everything else (the dashboard, trace.js, the examples) is served as a
+ * static file.
  */
 
 require __DIR__ . '/autoload.php';
@@ -19,8 +20,7 @@ if ($path === '/api' || strncmp($path, '/api/', 5) === 0) {
 }
 
 if ($path === '/') {
-    header('Content-Type: text/html; charset=UTF-8');
-    readfile(__DIR__ . '/index.html');
+    header('Location: /dashboard.html', true, 302);
     return true;
 }
 

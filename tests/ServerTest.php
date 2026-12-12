@@ -230,7 +230,10 @@ final class ServerTest extends TestCase
 
     public function testTheDashboardFilesAreServed(): void
     {
-        self::assertStringContainsString('<html', $this->request('GET', '/')['body']);
+        $home = $this->request('GET', '/');
+        self::assertSame(302, $home['status']);
+        self::assertSame('/dashboard.html', $home['headers']['location'] ?? null);
+        self::assertSame(200, $this->request('GET', '/examples.html')['status']);
         self::assertSame(200, $this->request('GET', '/dashboard.html')['status']);
 
         $script = $this->request('GET', '/trace.js');

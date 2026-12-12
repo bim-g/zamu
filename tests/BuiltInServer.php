@@ -97,6 +97,7 @@ trait BuiltInServer
             'header' => implode("\r\n", $headerLines),
             'content' => $body ?? '',
             'ignore_errors' => true,
+            'follow_location' => 0,
             'timeout' => 20,
         ]]);
 

@@ -205,19 +205,16 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>Zamu Monitoring</h1>
-            <p>Follow a browser action to what PHP did, on your machine</p>
+            <h1>Zamu examples</h1>
+            <p>Try Zamu on its own pages before you connect your app. What you do here is recorded in your trace database, under the app <code>demo_app</code> for the demo.</p>
         </div>
 
         <div class="content">
-            <div class="status">
-                System is running and ready to use.
-            </div>
 
             <div class="grid">
                 <a href="/dashboard.html" class="card">
-                    <h3>Dashboard</h3>
-                    <p>Browse traces, errors, slow requests and Web Vitals</p>
+                    <h3>Back to the dashboard</h3>
+                    <p>Your app's traces, errors, slow requests and Web Vitals</p>
                 </a>
 
                 <a href="/demo.html" class="card">
@@ -280,20 +277,6 @@
             <p style="margin-top: 10px; opacity: 0.7;">For local development only: Zamu has no authentication.</p>
         </div>
     </div>
-
-    <script src="/trace.js"></script>
-    <script>
-        Zamu.init({
-            collectUrl: '/api/trace-collector',
-            environment: 'development',
-            enableAutoCapture: true,
-            enableErrors: true,
-            enablePerformance: true,
-            enableLifecycleTracking: true,
-            enableWebVitals: true
-        });
-
-    </script>
 </body>
 
 </html>
