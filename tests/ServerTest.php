@@ -1,0 +1,243 @@
+<?php
+
+namespace Wepesi\Zamu\Tests;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The HTTP API and the dashboard files, served by PHP's built-in web server
+ * the way `vendor/bin/zamu` serves them, so routes, status codes and bodies
+ * are real.
+ */
+final class ServerTest extends TestCase
+{
+    /** @var resource|null */
+    private static $server = null;
+    private static string $baseUrl = '';
+    private static string $workDir = '';
+
+    public static function setUpBeforeClass(): void
+    {
+        $probe = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+        if ($probe === false) {
+            self::markTestSkipped('Cannot open a local port: ' . $errstr);
+        }
+        $address = stream_socket_get_name($probe, false);
+        fclose($probe);
+        $port = (int)substr($address, strrpos($address, ':') + 1);
+
+        // The server stores traces relative to its working directory: give it
+        // an empty one so the tests never touch a real trace database.
+        self::$workDir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'zamu-server-test-' . bin2hex(random_bytes(4));
+        mkdir(self::$workDir);
+
+        $public = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'public';
+        $command = [PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', $public, $public . DIRECTORY_SEPARATOR . 'router.php'];
+        $null = DIRECTORY_SEPARATOR === '\\' ? 'NUL' : '/dev/null';
+        self::$server = proc_open($command, [['pipe', 'r'], ['file', $null, 'w'], ['file', $null, 'w']], $pipes, self::$workDir);
+        if (!is_resource(self::$server)) {
+            self::markTestSkipped('Cannot start the PHP built-in web server.');
+        }
+
+        self::$baseUrl = 'http://127.0.0.1:' . $port;
+
+        // Wait until the server accepts connections (max ~5 seconds).
+        for ($i = 0; $i < 100; $i++) {
+            $connection = @fsockopen('127.0.0.1', $port, $errno, $errstr, 0.1);
+            if ($connection !== false) {
+                fclose($connection);
+                return;
+            }
+            usleep(50000);
+        }
+
+        self::markTestSkipped('The PHP built-in web server did not start.');
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (is_resource(self::$server)) {
+            proc_terminate(self::$server);
+            proc_close(self::$server);
+        }
+        self::$server = null;
+
+        if (self::$workDir !== '' && is_dir(self::$workDir)) {
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator(self::$workDir, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST
+            );
+            foreach ($files as $file) {
+                $file->isDir() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
+            }
+            @rmdir(self::$workDir);
+        }
+    }
+
+    /**
+     * @param array<string, string> $headers
+     * @return array{status: int, headers: array<string, string>, body: string}
+     */
+    private function request(string $method, string $path, ?string $body = null, array $headers = []): array
+    {
+        $headerLines = [];
+        foreach ($headers as $name => $value) {
+            $headerLines[] = $name . ': ' . $value;
+        }
+
+        $context = stream_context_create(['http' => [
+            'method' => $method,
+            'header' => implode("\r\n", $headerLines),
+            'content' => $body ?? '',
+            'ignore_errors' => true,
+            'timeout' => 20,
+        ]]);
+
+        $responseBody = file_get_contents(self::$baseUrl . $path, false, $context);
+
+        $status = 0;
+        $responseHeaders = [];
+        foreach ($http_response_header ?? [] as $line) {
+            if (preg_match('#^HTTP/\S+ (\d{3})#', $line, $match)) {
+                $status = (int)$match[1];
+            } elseif (strpos($line, ':') !== false) {
+                [$name, $value] = explode(':', $line, 2);
+                $responseHeaders[strtolower(trim($name))] = trim($value);
+            }
+        }
+
+        return ['status' => $status, 'headers' => $responseHeaders, 'body' => (string)$responseBody];
+    }
+
+    /** @return array<mixed> */
+    private function json(array $response): array
+    {
+        $data = json_decode($response['body'], true);
+        self::assertIsArray($data, 'Not JSON: ' . $response['body']);
+        return $data;
+    }
+
+    private function postJson(string $path, array $data, array $headers = []): array
+    {
+        return $this->request('POST', $path, json_encode($data), $headers + ['Content-Type' => 'application/json']);
+    }
+
+    public function testHealth(): void
+    {
+        $response = $this->request('GET', '/api/health');
+
+        self::assertSame(200, $response['status']);
+        self::assertStringStartsWith('application/json', $response['headers']['content-type']);
+        self::assertSame('healthy', $this->json($response)['status']);
+    }
+
+    public function testCollectingAnEventMakesItVisibleInTheTrace(): void
+    {
+        $response = $this->postJson('/api/trace-collector', [
+            'trace_id' => 'aaaa1111-1',
+            'type' => 'click',
+            'name' => 'buy_button',
+        ]);
+
+        self::assertSame(200, $response['status']);
+        self::assertSame(['success' => true, 'trace_id' => 'aaaa1111-1'], $this->json($response));
+
+        $trace = $this->json($this->request('GET', '/api/traces/aaaa1111-1'));
+        self::assertSame('frontend', $trace['source']);
+        self::assertSame('buy_button', $trace['events'][0]['event_name']);
+    }
+
+    public function testCollectingABatch(): void
+    {
+        $response = $this->postJson('/api/trace-collector', [
+            ['trace_id' => 'bbbb2222-1', 'type' => 'click'],
+            ['trace_id' => 'bbbb2222-1', 'type' => 'scroll'],
+        ]);
+
+        $data = $this->json($response);
+        self::assertTrue($data['success']);
+        self::assertCount(2, $data['results']);
+
+        $events = $this->json($this->request('GET', '/api/events?trace_id=bbbb2222-1'))['events'];
+        self::assertCount(2, $events);
+    }
+
+    public function testTheAppIdHeaderIsUsedWhenThePayloadHasNone(): void
+    {
+        $this->postJson('/api/trace-collector', ['trace_id' => 'cccc3333-1', 'type' => 'click'], ['X-App-ID' => 'shop']);
+
+        self::assertSame('shop', $this->json($this->request('GET', '/api/traces/cccc3333-1'))['app_id']);
+        self::assertContains('shop', $this->json($this->request('GET', '/api/apps'))['apps']);
+    }
+
+    public function testInvalidJsonIsRejected(): void
+    {
+        $response = $this->request('POST', '/api/trace-collector', '{not json', ['Content-Type' => 'application/json']);
+
+        self::assertSame(400, $response['status']);
+    }
+
+    public function testUnknownTraceAndEndpointAre404(): void
+    {
+        self::assertSame(404, $this->request('GET', '/api/traces/ffff0000-1')['status']);
+        self::assertSame(404, $this->request('GET', '/api/nothing-here')['status']);
+    }
+
+    public function testTimelineNeedsATraceId(): void
+    {
+        self::assertSame(400, $this->request('GET', '/api/events/timeline')['status']);
+    }
+
+    public function testListingEndpointsAnswerWithJson(): void
+    {
+        $this->postJson('/api/trace-collector', ['trace_id' => 'dddd4444-1', 'type' => 'fetch_error', 'error_message' => 'HTTP 500']);
+
+        $expectations = [
+            '/api/traces' => 'traces',
+            '/api/traces/errors' => 'errors',
+            '/api/traces/slow?threshold=500ms' => 'slow_traces',
+            '/api/queries/slow' => 'slow_queries',
+            '/api/events/summary' => 'summary',
+            '/api/events/web-vitals' => 'vitals',
+            '/api/events/errors' => 'errors',
+            '/api/events/timeline?trace_id=dddd4444-1' => 'events',
+            '/api/metrics' => 'total_traces',
+        ];
+
+        foreach ($expectations as $path => $key) {
+            $response = $this->request('GET', $path);
+            self::assertSame(200, $response['status'], $path);
+            self::assertArrayHasKey($key, $this->json($response), $path);
+        }
+
+        $errorTypes = array_column($this->json($this->request('GET', '/api/events/errors'))['errors'], 'event_type');
+        self::assertContains('fetch_error', $errorTypes);
+    }
+
+    public function testCsvExport(): void
+    {
+        $response = $this->request('GET', '/api/export?format=csv');
+
+        self::assertSame(200, $response['status']);
+        self::assertStringStartsWith('text/csv', $response['headers']['content-type']);
+        self::assertStringStartsWith('Trace ID,Timestamp,Source', $response['body']);
+    }
+
+    public function testPreflightIsAnswered(): void
+    {
+        $response = $this->request('OPTIONS', '/api/trace-collector');
+
+        self::assertSame(200, $response['status']);
+        self::assertStringContainsString('X-Trace-ID', $response['headers']['access-control-allow-headers']);
+    }
+
+    public function testTheDashboardFilesAreServed(): void
+    {
+        self::assertStringContainsString('<html', $this->request('GET', '/')['body']);
+        self::assertSame(200, $this->request('GET', '/dashboard.html')['status']);
+
+        $script = $this->request('GET', '/trace.js');
+        self::assertSame(200, $script['status']);
+        self::assertStringContainsString('X-Trace-ID', $script['body']);
+    }
+}
