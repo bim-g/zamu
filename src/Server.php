@@ -2,7 +2,7 @@
 
 namespace Wepesi\Zamu;
 
-use Exception;
+use Throwable;
 
 /**
  * Zamu HTTP API: receives traces from the browser SDK and serves the data
@@ -76,7 +76,7 @@ class Server
                 http_response_code(404);
                 echo json_encode(['error' => 'Endpoint not found']);
             }
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
             http_response_code(500);
             echo json_encode([
                 'error' => 'Internal Server Error',

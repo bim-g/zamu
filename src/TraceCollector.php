@@ -3,6 +3,7 @@
 namespace Wepesi\Zamu;
 
 use Exception;
+use Throwable;
 
 /**
  * Trace Collector
@@ -116,7 +117,7 @@ class TraceCollector
                     'trace_id' => $traceId,
                     'success' => true
                 ];
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 $results[] = [
                     'error' => $e->getMessage(),
                     'success' => false

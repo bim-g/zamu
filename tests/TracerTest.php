@@ -188,6 +188,69 @@ final class TracerTest extends TestCase
         self::assertSame('Out of stock', $this->database->getTrace('trace-1')['error_message']);
     }
 
+    public function testTraceRecordsAPhpErrorAndRethrowsIt(): void
+    {
+        try {
+            $this->tracer->trace('divide', fn () => intdiv(1, 0));
+            self::fail('The error was not rethrown.');
+        } catch (\DivisionByZeroError $e) {
+            self::assertSame('Division by zero', $e->getMessage());
+        }
+
+        $trace = $this->database->getTrace('trace-1');
+        self::assertSame('Division by zero', $trace['error_message']);
+        self::assertSame(['error'], array_column($trace['events'], 'event_type'));
+    }
+
+    public function testTraceQueryRecordsAPhpErrorAndRethrowsIt(): void
+    {
+        try {
+            $this->tracer->traceQuery('SELECT 1', function () {
+                throw new \TypeError('Bad argument');
+            });
+            self::fail('The error was not rethrown.');
+        } catch (\TypeError $e) {
+        }
+
+        self::assertSame('Bad argument', $this->database->getSlowQueries(-1)[0]['error_message']);
+    }
+
+    public function testTraceHttpRequestRecordsAPhpErrorAndRethrowsIt(): void
+    {
+        try {
+            $this->tracer->traceHttpRequest('https://api.example.test/stock', function () {
+                throw new \Error('Call to undefined function curl_init()');
+            });
+            self::fail('The error was not rethrown.');
+        } catch (\Error $e) {
+        }
+
+        $call = $this->database->getConnection()->query('SELECT * FROM api_calls')->fetch(\PDO::FETCH_ASSOC);
+        self::assertSame('Call to undefined function curl_init()', $call['error_message']);
+    }
+
+    public function testAPhpErrorWhileRecordingDoesNotBreakTheApplication(): void
+    {
+        $failing = new class ($this->dbPath) extends Database {
+            public function recordEvent(...$arguments)
+            {
+                throw new \TypeError('Storage failed');
+            }
+        };
+        $tracer = (new Tracer($failing))->setTraceId('trace-2');
+
+        $previous = ini_set('error_log', \PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null');
+        try {
+            $tracer->recordAction('pay');
+            $tracer->recordError('Boom');
+            $tracer->recordEvent('order');
+        } finally {
+            ini_set('error_log', (string)$previous);
+        }
+
+        self::assertNotNull($failing->getTrace('trace-2'));
+    }
+
     public function testTraceQueryRecordsTheRowCount(): void
     {
         $pdo = new \PDO('sqlite::memory:');
