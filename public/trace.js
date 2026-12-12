@@ -261,29 +261,40 @@ const Zamu = (() => {
 
             return _originalFetch.call(window, input, tracedInit)
                 .then(response => {
-                    const duration = performance.now() - startTime;
-                    const event = {
-                        trace_id: getTraceId(),
-                        source: 'frontend',
-                        type: 'fetch',
-                        name: method + ' ' + url,
-                        status: response.status,
-                        duration_ms: duration,
-                        timestamp: new Date().toISOString(),
-                        metadata: {
-                            method,
-                            url,
+                    // Recording must never break the page's request.
+                    try {
+                        const duration = performance.now() - startTime;
+                        const event = {
+                            trace_id: getTraceId(),
+                            source: 'frontend',
+                            type: 'fetch',
+                            name: method + ' ' + url,
                             status: response.status,
-                            headers: Object.fromEntries(
-                                Array.from(response.headers.entries())
-                                    .slice(0, 5) // Limit headers
-                            ),
-                        },
-                    };
-                    addToBatch(event);
+                            duration_ms: duration,
+                            timestamp: new Date().toISOString(),
+                            metadata: {
+                                method,
+                                url,
+                                status: response.status,
+                                headers: Object.fromEntries(
+                                    Array.from(response.headers.entries())
+                                        .slice(0, 5) // Limit headers
+                                ),
+                            },
+                        };
+
+                        // An HTTP error is a failed request, as for XHR.
+                        if (response.status >= 400) {
+                            event.type = 'fetch_error';
+                            event.error_message = `HTTP ${response.status}`;
+                        }
+
+                        addToBatch(event);
+                    } catch (e) {
+                        // Zamu could not record it: the page still gets its response.
+                    }
                     return response;
-                })
-                .catch(error => {
+                }, error => {
                     const duration = performance.now() - startTime;
                     const event = {
                         trace_id: getTraceId(),
