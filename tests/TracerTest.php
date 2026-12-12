@@ -166,6 +166,42 @@ final class TracerTest extends TestCase
         self::assertSame('Bad gateway', $apiCalls[0]['error_message']);
     }
 
+    public function testRecordExceptionKeepsTheWholeException(): void
+    {
+        $root = new \InvalidArgumentException('SKU-789 is unknown', 4);
+        $exception = new RuntimeException('Out of stock', 409, $root);
+
+        $this->tracer->recordException($exception, ['sku' => 'SKU-789']);
+
+        $trace = $this->database->getTrace('trace-1');
+        self::assertSame('Out of stock', $trace['error_message']);
+
+        $event = $trace['events'][0];
+        self::assertSame('error', $event['event_type']);
+        self::assertSame('Out of stock', $event['error_message']);
+        self::assertSame(RuntimeException::class, $event['metadata']['exception']);
+        self::assertSame(__FILE__, $event['metadata']['file']);
+        self::assertSame($exception->getLine(), $event['metadata']['line']);
+        self::assertSame(409, $event['metadata']['code']);
+        self::assertSame('SKU-789', $event['metadata']['sku']);
+        self::assertSame([[
+            'exception' => \InvalidArgumentException::class,
+            'message' => 'SKU-789 is unknown',
+            'file' => __FILE__,
+            'line' => $root->getLine(),
+        ]], $event['metadata']['previous']);
+
+        self::assertStringStartsWith('RuntimeException: Out of stock in ' . __FILE__ . ':' . $exception->getLine() . "\n#0 ", $event['error_stack']);
+        self::assertStringContainsString("\n\nCaused by InvalidArgumentException: SKU-789 is unknown in ", $event['error_stack']);
+    }
+
+    public function testRecordExceptionWithoutAMessageUsesTheClass(): void
+    {
+        $this->tracer->recordException(new \LogicException());
+
+        self::assertSame('LogicException', $this->database->getTrace('trace-1')['error_message']);
+    }
+
     public function testTraceReturnsTheCallbackResultAndRecordsTheAction(): void
     {
         $result = $this->tracer->trace('compute', fn () => 42);
@@ -199,6 +235,7 @@ final class TracerTest extends TestCase
 
         $trace = $this->database->getTrace('trace-1');
         self::assertSame('Division by zero', $trace['error_message']);
+        self::assertSame(\DivisionByZeroError::class, $trace['events'][0]['metadata']['exception']);
         self::assertSame(['error'], array_column($trace['events'], 'event_type'));
     }
 

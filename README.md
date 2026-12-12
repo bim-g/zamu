@@ -69,12 +69,29 @@ $rows = Zamu::traceQuery('SELECT * FROM stock WHERE sku = ?', function () use ($
 try {
     $gateway->charge($amount);
 } catch (\Throwable $e) {
-    Zamu::recordError($e->getMessage(), $e->getTraceAsString());
+    Zamu::recordException($e);
     throw $e;
 }
 ```
 
 **4. Open the dashboard** at <http://localhost:8000/dashboard.html>, pick a trace, and read the browser's and PHP's events on one timeline.
+
+## With Hitilafu
+
+[Hitilafu](https://github.com/bim-g/hitilafu) shows PHP errors as a detailed page. Report each error it handles to Zamu with one line, after `Zamu::init()`:
+
+```php
+use Wepesi\Hitilafu\Hitilafu;
+use Wepesi\Zamu\Zamu;
+
+Zamu::init();
+
+Hitilafu::register()
+    ->onError(fn (\Throwable $e) => Zamu::recordException($e))
+    ->setTraceUrl('http://localhost:8000/trace-detail.html?id=%id');
+```
+
+The exception then appears in the trace with the click and the request that caused it. With `setTraceUrl()` (Hitilafu 0.3 or newer), the error page shows the request's trace ID as a link to that trace in Zamu.
 
 ## Where traces are stored
 

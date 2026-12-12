@@ -132,6 +132,22 @@ class Zamu
     }
 
     /**
+     * Record a whole exception as an error in the current trace: its message,
+     * class, file, line, code, stack trace and previous exceptions.
+     *
+     * Works as a Hitilafu error reporter:
+     *   Hitilafu::register()->onError(fn (\Throwable $e) => Zamu::recordException($e));
+     *
+     * @param \Throwable $exception The exception or error
+     * @param array|null $metadata Additional context
+     */
+    public static function recordException(\Throwable $exception, $metadata = null)
+    {
+        self::ensureInitialized();
+        self::$tracer->recordException($exception, $metadata);
+    }
+
+    /**
      * Record a database query
      *
      * @param string $query SQL query string

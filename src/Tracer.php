@@ -127,6 +127,46 @@ class Tracer
     }
 
     /**
+     * Record a whole exception as an error: its message, and in the metadata
+     * its class, file, line, code and previous exceptions. The stack holds the
+     * stack traces of the exception and of each previous one.
+     */
+    public function recordException(Throwable $exception, $metadata = null)
+    {
+        $details = [
+            'exception' => get_class($exception),
+            'file' => $exception->getFile(),
+            'line' => $exception->getLine(),
+            'code' => $exception->getCode(),
+        ];
+        $stack = self::describe($exception) . "\n" . $exception->getTraceAsString();
+
+        $previous = [];
+        for ($cause = $exception->getPrevious(); $cause !== null && count($previous) < 10; $cause = $cause->getPrevious()) {
+            $previous[] = [
+                'exception' => get_class($cause),
+                'message' => $cause->getMessage(),
+                'file' => $cause->getFile(),
+                'line' => $cause->getLine(),
+            ];
+            $stack .= "\n\nCaused by " . self::describe($cause) . "\n" . $cause->getTraceAsString();
+        }
+        if ($previous) {
+            $details['previous'] = $previous;
+        }
+
+        $message = $exception->getMessage() !== '' ? $exception->getMessage() : get_class($exception);
+
+        return $this->recordError($message, $stack, array_merge($details, is_array($metadata) ? $metadata : []));
+    }
+
+    private static function describe(Throwable $exception): string
+    {
+        return get_class($exception) . ': ' . $exception->getMessage()
+            . ' in ' . $exception->getFile() . ':' . $exception->getLine();
+    }
+
+    /**
      * Record an event (action that occurred)
      */
     public function recordEvent($eventType, $eventName = null, $metadata = null)
@@ -232,7 +272,7 @@ class Tracer
             return $result;
         } catch (Throwable $e) {
             $duration = (microtime(true) - $start) * 1000;
-            $this->recordError($e->getMessage(), $e->getTraceAsString(), $metadata);
+            $this->recordException($e, $metadata);
             throw $e;
         }
     }
