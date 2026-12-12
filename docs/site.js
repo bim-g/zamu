@@ -55,7 +55,7 @@
         pre.appendChild(button);
     });
 
-    // Demo views: <button data-view="demo/page.html" data-address="localhost:8000/page.html">
+    // Demo views: <button data-view="demo/page.html" data-address="localhost:8765/page.html">
     document.querySelectorAll('[data-view]').forEach(function (button) {
         button.addEventListener('click', function () {
             var frame = document.getElementById('demo-frame');

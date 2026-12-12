@@ -2,11 +2,11 @@
  * Zamu - Lightweight Monitoring & Tracing Solution
  * Frontend Instrumentation Library
  * 
- * Usage, with Zamu running on localhost:8000 (`vendor/bin/zamu`):
- *   <script src="http://localhost:8000/trace.js" data-auto-init></script>
+ * Usage, with Zamu running on localhost:8765 (`vendor/bin/zamu`):
+ *   <script src="http://localhost:8765/trace.js" data-auto-init></script>
  *
  * or, to pass options:
- *   <script src="http://localhost:8000/trace.js"></script>
+ *   <script src="http://localhost:8765/trace.js"></script>
  *   <script>
  *     Zamu.init({ appId: 'shop' });
  *   </script>

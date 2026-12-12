@@ -3,7 +3,7 @@
 /**
  * Entry point for PHP's built-in web server, started by `vendor/bin/zamu`:
  *
- *   php -S localhost:8000 -t public public/router.php
+ *   php -S localhost:8765 -t public public/router.php
  *
  * Requests under /api go to the Zamu API; everything else (the dashboard,
  * trace.js, the demo pages) is served as a static file.

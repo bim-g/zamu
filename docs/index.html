@@ -43,12 +43,12 @@
         <section class="demo" aria-labelledby="demo-title">
             <h2 id="demo-title" class="visually-hidden">Live demo</h2>
             <div class="demo__views" role="group" aria-label="Demo page">
-                <button type="button" aria-pressed="true" data-view="demo/checkout.html" data-address="localhost:8000/trace-detail.html">A failed checkout</button>
-                <button type="button" aria-pressed="false" data-view="demo/dashboard.html" data-address="localhost:8000/dashboard.html">Dashboard</button>
+                <button type="button" aria-pressed="true" data-view="demo/checkout.html" data-address="localhost:8765/trace-detail.html">A failed checkout</button>
+                <button type="button" aria-pressed="false" data-view="demo/dashboard.html" data-address="localhost:8765/dashboard.html">Dashboard</button>
             </div>
             <figure class="browser">
                 <div class="browser__bar">
-                    <span class="browser__url" id="demo-address">localhost:8000/trace-detail.html</span>
+                    <span class="browser__url" id="demo-address">localhost:8765/trace-detail.html</span>
                 </div>
                 <iframe id="demo-frame" src="demo/checkout.html" title="Zamu showing the trace of a failed checkout in a demo shop" loading="lazy"></iframe>
             </figure>
@@ -90,7 +90,7 @@
                 <li>
                     <div>
                         <h3>Install it and start it</h3>
-                        <p>The command starts the dashboard and the collector on <code>localhost:8000</code>. Leave it running.</p>
+                        <p>The command starts the dashboard and the collector on <code>localhost:8765</code>. Leave it running.</p>
 <pre class="code"><code>composer require --dev wepesi/zamu
 <mark>vendor/bin/zamu</mark></code></pre>
                     </div>
@@ -99,7 +99,7 @@
                     <div>
                         <h3>Add the script to your pages</h3>
                         <p>In the <code>&lt;head&gt;</code>, before your own scripts. Each page view gets a trace ID, and every request the page makes carries it.</p>
-<pre class="code"><code><mark>&lt;script src="http://localhost:8000/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
+<pre class="code"><code><mark>&lt;script src="http://localhost:8765/trace.js" data-auto-init&gt;&lt;/script&gt;</mark></code></pre>
                     </div>
                 </li>
                 <li>
@@ -123,7 +123,7 @@ try {
                 <li>
                     <div>
                         <h3>Open the dashboard</h3>
-                        <p>Go to <code>http://localhost:8000/dashboard.html</code>, use your app, and pick a trace.</p>
+                        <p>Go to <code>http://localhost:8765/dashboard.html</code>, use your app, and pick a trace.</p>
                     </div>
                 </li>
             </ol>

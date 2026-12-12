@@ -40,18 +40,18 @@ vendor/bin/zamu
 ```
 
 ```
-Zamu is running on http://localhost:8000
-  Dashboard:   http://localhost:8000/dashboard.html
+Zamu is running on http://localhost:8765
+  Dashboard:   http://localhost:8765/dashboard.html
   Database:    /path/to/your-app/vendor/wepesi/zamu/data/traces.sqlite
-  Browser SDK: <script src="http://localhost:8000/trace.js" data-auto-init></script>
+  Browser SDK: <script src="http://localhost:8765/trace.js" data-auto-init></script>
 ```
 
-Port 8000 taken? Run `vendor/bin/zamu --port=9000`, and use port 9000 in the script address below.
+Port 8765 taken? Zamu stops and names a free port. Run `vendor/bin/zamu --port=8766`, say, and use that port in the script address below. Each project that runs Zamu at the same time needs its own port.
 
 **2. Add the script to your pages**, in the `<head>`, before your own scripts:
 
 ```html
-<script src="http://localhost:8000/trace.js" data-auto-init></script>
+<script src="http://localhost:8765/trace.js" data-auto-init></script>
 ```
 
 Reload a page: the browser console says "Zamu monitoring initialized". Clicks, form submissions, JavaScript errors, requests and Web Vitals are now recorded.
@@ -75,7 +75,7 @@ try {
 }
 ```
 
-**4. Open the dashboard** at <http://localhost:8000/dashboard.html>, use your app, and pick a trace. The browser sends its events in batches, so they can take up to five seconds to appear.
+**4. Open the dashboard** at <http://localhost:8765/dashboard.html>, use your app, and pick a trace. The browser sends its events in batches, so they can take up to five seconds to appear.
 
 That is all you need to start. The PHP SDK can also record queries (`Zamu::traceQuery()`), calls to other APIs (`Zamu::recordApiCall()`) and timed blocks of code (`Zamu::trace()`): see the [PHP SDK reference](https://bim-g.github.io/zamu/documentation.html#php-sdk).
 
@@ -100,7 +100,7 @@ Zamu::init();
 
 Hitilafu::register()
     ->onError(fn (\Throwable $e) => Zamu::recordException($e))
-    ->setTraceUrl('http://localhost:8000/trace-detail.html?id=%id');
+    ->setTraceUrl('http://localhost:8765/trace-detail.html?id=%id');
 ```
 
 The exception then appears in the trace with the click and the request that caused it, and the error page shows the trace ID as a link to it. `setTraceUrl()` needs Hitilafu 0.3 or newer.
@@ -122,9 +122,9 @@ Old traces are deleted by the cleanup button in the dashboard's Export tab, afte
 
 With `vendor/bin/zamu` running:
 
-- <http://localhost:8000/demo.html>: a page to click around in, with a button that makes PHP record into the same trace
-- <http://localhost:8000/example-js.html>: the browser SDK, call by call
-- <http://localhost:8000/example-php.php>: the PHP SDK, call by call
+- <http://localhost:8765/demo.html>: a page to click around in, with a button that makes PHP record into the same trace
+- <http://localhost:8765/example-js.html>: the browser SDK, call by call
+- <http://localhost:8765/example-php.php>: the PHP SDK, call by call
 
 ## Documentation
 
