@@ -278,13 +278,9 @@ class Server
 
     private static function handleDemoTrace()
     {
-        // Generate a unique trace_id for this backend trace
-        // (don't reuse the frontend trace_id from X-Trace-ID header)
-        $backendTraceId = bin2hex(random_bytes(16)) . '-' . time();
-        Zamu::init([
-            'component' => 'DemoController',
-            'traceId' => $backendTraceId
-        ]);
+        // Reuse the browser's trace ID from the X-Trace-ID header, so the
+        // browser's click and what PHP did end up in one trace.
+        Zamu::init(['component' => 'DemoController']);
         $traceId = Zamu::getTraceId();
 
         // Record a page action
@@ -322,18 +318,17 @@ class Server
             'total' => 149.99, 'items' => 3, 'payment' => 'stripe'
         ]);
 
-        // Record an error as event (not recordError which overwrites the trace action)
-        Zamu::recordEvent('error', 'Inventory check failed for SKU-789', [
-            'stack' => "InventoryService.php:42\nOrderController.php:108",
-            'sku' => 'SKU-789',
-            'requested' => 5,
-            'available' => 0
-        ]);
+        // Record an error
+        Zamu::recordError(
+            'Inventory check failed for SKU-789',
+            "InventoryService.php:42\nOrderController.php:108",
+            ['sku' => 'SKU-789', 'requested' => 5, 'available' => 0]
+        );
 
         echo json_encode([
             'success' => true,
             'trace_id' => $traceId,
-            'message' => 'Backend trace recorded with 2 queries, 2 API calls, 2 events, and 1 error'
+            'message' => 'PHP recorded 1 action, 2 queries, 2 API calls, 1 event and 1 error in this trace'
         ]);
     }
 

@@ -88,7 +88,9 @@ class Tracer
     }
 
     /**
-     * Record an action
+     * Record an action. It is stored as an "action" event under the trace;
+     * the trace record is created if needed but never replaced, so the
+     * browser's record and earlier PHP actions are kept.
      */
     public function recordAction($action, $metadata = null, $durationMs = null)
     {
@@ -97,17 +99,8 @@ class Tracer
                 $durationMs = $this->getElapsedMs();
             }
 
-            $this->database->createTrace(
-                $this->getTraceId(),
-                'backend',
-                $this->component,
-                $action,
-                $durationMs,
-                null,
-                null,
-                $metadata,
-                $this->appId
-            );
+            $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, $action, $durationMs, $this->appId);
+            $this->storeEvent('action', $action, $durationMs, $metadata);
         } catch (Exception $e) {
             // Silently fail to avoid breaking the application
             error_log("Trace recording failed: " . $e->getMessage());
@@ -117,22 +110,15 @@ class Tracer
     }
 
     /**
-     * Record an error
+     * Record an error. It is stored as an "error" event under the trace, and
+     * the trace is marked as failed if it was not already.
      */
     public function recordError($errorMessage, $errorStack = null, $metadata = null)
     {
         try {
-            $this->database->createTrace(
-                $this->getTraceId(),
-                'backend',
-                $this->component,
-                'error',
-                $this->getElapsedMs(),
-                $errorMessage,
-                $errorStack,
-                $metadata,
-                $this->appId
-            );
+            $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, null, null, $this->appId);
+            $this->storeEvent('error', $errorMessage, $this->getElapsedMs(), $metadata, $errorMessage, $errorStack);
+            $this->database->markTraceError($this->getTraceId(), $errorMessage, $errorStack);
         } catch (Exception $e) {
             error_log("Error trace recording failed: " . $e->getMessage());
         }
@@ -146,25 +132,33 @@ class Tracer
     public function recordEvent($eventType, $eventName = null, $metadata = null)
     {
         try {
-            $this->database->recordEvent(
-                $this->getTraceId(),
-                $eventType,
-                $eventName,
-                $this->getElapsedMs(),
-                $metadata,
-                null, // userAgent
-                null, // url
-                null, // status
-                null, // errorMessage
-                null, // errorStack
-                null, // timestamp (use default)
-                $this->appId
-            );
+            $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, null, null, $this->appId);
+            $this->storeEvent($eventType, $eventName, $this->getElapsedMs(), $metadata);
         } catch (Exception $e) {
             error_log("Event recording failed: " . $e->getMessage());
         }
 
         return $this;
+    }
+
+    private function storeEvent($eventType, $eventName, $durationMs, $metadata, $errorMessage = null, $errorStack = null)
+    {
+        $this->database->recordEvent(
+            $this->getTraceId(),
+            $eventType,
+            $eventName,
+            $durationMs,
+            $metadata,
+            null, // userAgent
+            null, // url
+            null, // status
+            $errorMessage,
+            $errorStack,
+            null, // timestamp (now)
+            $this->appId,
+            'backend',
+            $this->component
+        );
     }
 
     /**
@@ -173,6 +167,7 @@ class Tracer
     public function recordQuery($query, $durationMs, $rowsAffected = null, $error = null)
     {
         try {
+            $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, null, null, $this->appId);
             $this->database->recordQuery(
                 $this->getTraceId(),
                 $query,
@@ -199,6 +194,7 @@ class Tracer
         $error = null
     ) {
         try {
+            $this->database->ensureTrace($this->getTraceId(), 'backend', $this->component, null, null, $this->appId);
             $this->database->recordApiCall(
                 $this->getTraceId(),
                 $endpoint,

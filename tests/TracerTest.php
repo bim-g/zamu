@@ -5,6 +5,7 @@ namespace Wepesi\Zamu\Tests;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Wepesi\Zamu\Database;
+use Wepesi\Zamu\TraceCollector;
 use Wepesi\Zamu\Tracer;
 
 final class TracerTest extends TestCase
@@ -57,17 +58,93 @@ final class TracerTest extends TestCase
         self::assertSame('pay', $trace['action']);
         self::assertSame('shop', $trace['app_id']);
         self::assertEqualsWithDelta(42.0, (float)$trace['duration_ms'], 0.001);
-        self::assertSame(['order' => 7], $trace['metadata']);
+
+        $event = $trace['events'][0];
+        self::assertSame('action', $event['event_type']);
+        self::assertSame('pay', $event['event_name']);
+        self::assertSame('backend', $event['source']);
+        self::assertSame('Checkout', $event['component']);
+        self::assertSame(['order' => 7], $event['metadata']);
+        self::assertEqualsWithDelta(42.0, (float)$event['duration_ms'], 0.001);
+        // Same format as the browser SDK's timestamps, so they sort together.
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/', $event['timestamp']);
+    }
+
+    public function testPhpAndBrowserEventsAreOrderedByTime(): void
+    {
+        $collector = new TraceCollector($this->database);
+        $collector->collect(['trace_id' => 'trace-1', 'type' => 'click', 'timestamp' => '2000-01-01T00:00:00.000Z']);
+        $this->tracer->recordAction('pay');
+        $collector->collect(['trace_id' => 'trace-1', 'type' => 'fetch', 'timestamp' => '2999-01-01T00:00:00.000Z']);
+
+        self::assertSame(['click', 'action', 'fetch'], array_column($this->database->getTrace('trace-1')['events'], 'event_type'));
+    }
+
+    public function testActionsDoNotReplaceEachOther(): void
+    {
+        $this->tracer->recordAction('load_cart', null, 10.0);
+        $this->tracer->recordAction('pay', null, 80.0);
+        $this->tracer->recordAction('send_receipt', null, 5.0);
+
+        $trace = $this->database->getTrace('trace-1');
+
+        self::assertSame('load_cart', $trace['action']);
+        self::assertSame(['load_cart', 'pay', 'send_receipt'], array_column($trace['events'], 'event_name'));
+        // The trace keeps the longest duration, for the slow requests view.
+        self::assertEqualsWithDelta(80.0, (float)$trace['duration_ms'], 0.001);
     }
 
     public function testRecordError(): void
     {
-        $this->tracer->recordError('Payment declined', '#0 Checkout.php(12)');
+        $this->tracer->recordAction('pay', null, 12.0);
+        $this->tracer->recordError('Payment declined', '#0 Checkout.php(12)', ['card' => 'visa']);
 
         $trace = $this->database->getTrace('trace-1');
 
+        // The action is kept and the trace is marked as failed.
+        self::assertSame('pay', $trace['action']);
         self::assertSame('Payment declined', $trace['error_message']);
         self::assertSame('#0 Checkout.php(12)', $trace['error_stack']);
+
+        $error = $trace['events'][1];
+        self::assertSame('error', $error['event_type']);
+        self::assertSame('Payment declined', $error['error_message']);
+        self::assertSame('#0 Checkout.php(12)', $error['error_stack']);
+        self::assertSame(['card' => 'visa'], $error['metadata']);
+        self::assertSame(['error'], array_column($this->database->getErrorEvents(), 'event_type'));
+    }
+
+    public function testTheFirstErrorMarksTheTraceAndLaterOnesAreKeptAsEvents(): void
+    {
+        $this->tracer->recordError('First');
+        $this->tracer->recordError('Second');
+
+        $trace = $this->database->getTrace('trace-1');
+
+        self::assertSame('First', $trace['error_message']);
+        self::assertSame(['First', 'Second'], array_column($trace['events'], 'error_message'));
+    }
+
+    public function testPhpAddsToTheBrowserTraceInsteadOfReplacingIt(): void
+    {
+        (new TraceCollector($this->database))->collect([
+            'trace_id' => 'trace-1',
+            'type' => 'click',
+            'name' => 'pay_button',
+            'user_agent' => 'TestAgent',
+        ]);
+
+        // PHP received the same trace ID through X-Trace-ID.
+        $this->tracer->recordAction('pay', null, 30.0);
+        $this->tracer->recordQuery('UPDATE orders SET paid = 1', 2.0, 1);
+
+        $trace = $this->database->getTrace('trace-1');
+
+        self::assertSame('frontend', $trace['source']);
+        self::assertSame(['click', 'action'], array_column($trace['events'], 'event_type'));
+        self::assertSame(['frontend', 'backend'], array_column($trace['events'], 'source'));
+        self::assertSame('pay', $trace['action']);
+        self::assertCount(1, $trace['queries']);
     }
 
     public function testRecordEventQueryAndApiCall(): void

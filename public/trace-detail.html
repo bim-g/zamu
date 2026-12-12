@@ -385,6 +385,7 @@
                     <span class="timeline-time">${relTime}</span>
                     <span class="${getBadgeClass(event.event_type)}">${escapeHtml(event.event_type)}</span>
                     <span class="timeline-name">${escapeHtml(name)}</span>
+                    ${event.source === 'backend' ? `<span class="timeline-source" title="Recorded by PHP">PHP${event.component ? ' ' + escapeHtml(event.component) : ''}</span>` : ''}
                     ${sourceLocation ? `<span class="timeline-source" title="${escapeHtml(sourceLocation)}">${escapeHtml(sourceLocation)}</span>` : ''}
                     <span class="timeline-duration">${duration}</span>
                 </div>

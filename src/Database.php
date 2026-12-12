@@ -115,7 +115,7 @@ class Database
         }
 
         // Migration: add new columns to events table if they don't exist
-        $newColumns = ['user_agent', 'url', 'status', 'error_message', 'error_stack', 'app_id'];
+        $newColumns = ['user_agent', 'url', 'status', 'error_message', 'error_stack', 'app_id', 'source', 'component'];
         foreach ($newColumns as $col) {
             try {
                 $this->db->exec("ALTER TABLE events ADD COLUMN $col TEXT");
@@ -169,6 +169,48 @@ class Database
     }
 
     /**
+     * Make sure the trace record exists without replacing it: a new record is
+     * created, an existing one only gets the fields it does not have yet. The
+     * trace duration keeps the longest duration seen.
+     *
+     * The browser and PHP share one trace ID, so neither may overwrite what
+     * the other recorded.
+     */
+    public function ensureTrace($traceId, $source, $component = null, $action = null, $durationMs = null, $appId = null)
+    {
+        $this->createTraceIfNotExists($traceId, $source, null, $appId);
+
+        $stmt = $this->db->prepare("
+            UPDATE traces SET
+                component = COALESCE(component, ?),
+                action = COALESCE(action, ?),
+                app_id = COALESCE(app_id, ?),
+                duration_ms = CASE
+                    WHEN ? IS NULL THEN duration_ms
+                    WHEN duration_ms IS NULL OR duration_ms < ? THEN ?
+                    ELSE duration_ms
+                END
+            WHERE trace_id = ?
+        ");
+
+        return $stmt->execute([$component, $action, $appId, $durationMs, $durationMs, $durationMs, $traceId]);
+    }
+
+    /**
+     * Mark a trace as failed with its first error; later errors are kept as
+     * events and do not replace it.
+     */
+    public function markTraceError($traceId, $errorMessage, $errorStack = null)
+    {
+        $stmt = $this->db->prepare("
+            UPDATE traces SET error_message = ?, error_stack = ?
+            WHERE trace_id = ? AND error_message IS NULL
+        ");
+
+        return $stmt->execute([$errorMessage, $errorStack, $traceId]);
+    }
+
+    /**
      * Create a trace record only if it doesn't already exist
      */
     public function createTraceIfNotExists($traceId, $source, $metadata = null, $appId = null)
@@ -201,11 +243,13 @@ class Database
         $errorMessage = null,
         $errorStack = null,
         $timestamp = null,
-        $appId = null
+        $appId = null,
+        $source = null,
+        $component = null
     ) {
         $stmt = $this->db->prepare("
-            INSERT INTO events (trace_id, event_type, event_name, duration_ms, metadata, user_agent, url, status, error_message, error_stack, timestamp, app_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO events (trace_id, event_type, event_name, duration_ms, metadata, user_agent, url, status, error_message, error_stack, timestamp, app_id, source, component)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
 
         return $stmt->execute([
@@ -219,9 +263,20 @@ class Database
             $status,
             $errorMessage,
             $errorStack,
-            $timestamp ?? date('Y-m-d H:i:s'),
-            $appId
+            $timestamp ?? self::now(),
+            $appId,
+            $source,
+            $component
         ]);
+    }
+
+    /**
+     * The current time in the format the browser SDK sends (UTC, ISO 8601
+     * with milliseconds), so PHP and browser events sort together.
+     */
+    public static function now(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d\\TH:i:s.v\\Z');
     }
 
     /**
@@ -297,7 +352,7 @@ class Database
         }
 
         // Get all events
-        $stmt = $this->db->prepare("SELECT * FROM events WHERE trace_id = ? ORDER BY timestamp");
+        $stmt = $this->db->prepare("SELECT * FROM events WHERE trace_id = ? ORDER BY timestamp, id");
         $stmt->execute([$traceId]);
         $trace['events'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
         foreach ($trace['events'] as &$event) {

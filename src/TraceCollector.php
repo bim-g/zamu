@@ -63,7 +63,8 @@ class TraceCollector
             $errorMessage,
             $errorStack,
             $timestamp,
-            $appId
+            $appId,
+            $source
         );
 
         // Process nested events if present (backward compatibility)
@@ -81,7 +82,8 @@ class TraceCollector
                     $event['error_message'] ?? null,
                     $event['error_stack'] ?? null,
                     $event['timestamp'] ?? null,
-                    $event['app_id'] ?? $appId
+                    $event['app_id'] ?? $appId,
+                    $source
                 );
             }
         }

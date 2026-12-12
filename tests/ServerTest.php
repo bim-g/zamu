@@ -258,6 +258,22 @@ final class ServerTest extends TestCase
         self::assertCount(2, $trace['api_calls']);
     }
 
+    public function testTheDemoTraceJoinsTheBrowserTrace(): void
+    {
+        $this->postJson('/api/trace-collector', ['trace_id' => 'abcd6666-1', 'type' => 'click', 'name' => 'run_demo']);
+
+        $data = $this->json($this->request('POST', '/api/demo-trace', null, ['X-Trace-ID' => 'abcd6666-1']));
+
+        self::assertSame('abcd6666-1', $data['trace_id']);
+        $trace = $this->json($this->request('GET', '/api/traces/abcd6666-1'));
+        self::assertSame('frontend', $trace['source']);
+        self::assertSame('process_order', $trace['action']);
+        self::assertSame('Inventory check failed for SKU-789', $trace['error_message']);
+        self::assertSame(['click', 'action', 'order', 'error'], array_column($trace['events'], 'event_type'));
+        self::assertCount(2, $trace['queries']);
+        self::assertCount(2, $trace['api_calls']);
+    }
+
     public function testTheDashboardFilesAreServed(): void
     {
         self::assertStringContainsString('<html', $this->request('GET', '/')['body']);
