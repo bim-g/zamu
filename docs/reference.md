@@ -190,6 +190,7 @@ Call once per request, before any other method. A second call is ignored, and ca
 | `recordAction(string $action, ?array $metadata = null, ?float $durationMs = null)` | An `action` event. Without a duration, the time since `init()`. The first action also names the trace. |
 | `recordEvent(string $type, ?string $name = null, ?array $metadata = null)` | An event of your own type. |
 | `recordError(string $message, ?string $stack = null, ?array $metadata = null)` | An `error` event. The first error also marks the trace as failed. |
+| `recordException(\Throwable $e, ?array $metadata = null)` | An `error` event for the whole exception: its message; in the metadata its class (`exception`), `file`, `line`, `code` and `previous` exceptions; as the stack, the stack traces of the exception and of each previous one. Works as a Hitilafu reporter: `->onError(fn (\Throwable $e) => Zamu::recordException($e))`. |
 | `recordQuery(string $query, float $durationMs, ?int $rowsAffected = null, ?string $error = null)` | A database query. |
 | `recordApiCall(string $endpoint, string $method, int $statusCode, float $durationMs, ?int $responseSize = null, ?string $error = null)` | A call to an external API. |
 
@@ -203,7 +204,7 @@ Each wrapper runs the callback, records it, and returns its result. If the callb
 
 | Method | Records |
 |---|---|
-| `trace(string $name, callable $callback, ?array $metadata = null)` | An action with the callback's duration, or an error. |
+| `trace(string $name, callable $callback, ?array $metadata = null)` | An action with the callback's duration, or the exception, as `recordException()` does. |
 | `traceQuery(string $query, callable $callback)` | A query with its duration, the row count when the callback returns a `PDOStatement` (or anything with `rowCount()`), or the error. |
 | `traceHttpRequest(string $url, callable $callback)` | An API call with its duration. The callback returns `['http_code' => int, 'content' => string]`; the size is the length of `content`. The method is recorded as `GET`; use `recordApiCall()` for other methods. |
 

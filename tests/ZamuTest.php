@@ -90,6 +90,17 @@ final class ZamuTest extends TestCase
         self::assertCount(1, $trace['api_calls']);
     }
 
+    public function testRecordException(): void
+    {
+        Zamu::init(['dataPath' => $this->dbPath, 'traceId' => 'abc-1']);
+
+        Zamu::recordException(new \DomainException('Card declined'));
+
+        $trace = (new Database($this->dbPath))->getTrace('abc-1');
+        self::assertSame('Card declined', $trace['error_message']);
+        self::assertSame(\DomainException::class, $trace['events'][0]['metadata']['exception']);
+    }
+
     public function testASecondInitIsIgnored(): void
     {
         Zamu::init(['dataPath' => $this->dbPath, 'traceId' => 'first-1']);
