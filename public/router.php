@@ -24,5 +24,15 @@ if ($path === '/') {
     return true;
 }
 
+// The built-in server answers a missing file with index.html and status 200,
+// which hides broken links: answer 404 instead.
+$file = realpath(__DIR__ . $path);
+if ($file === false || !is_file($file) || strncmp($file, realpath(__DIR__), strlen(realpath(__DIR__))) !== 0) {
+    http_response_code(404);
+    header('Content-Type: text/plain; charset=UTF-8');
+    echo "Not found: $path\n";
+    return true;
+}
+
 // Let the built-in server send the file as it is.
 return false;

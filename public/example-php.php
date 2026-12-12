@@ -278,7 +278,7 @@ function statusBadge($success)
             <h1>PHP Integration Example</h1>
             <div class="example-header-right">
                 <a href="/dashboard.html">Dashboard</a>
-                <a href="/public/example-js.html">JS Example</a>
+                <a href="/example-js.html">JS Example</a>
                 <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
                     <span class="theme-icon"></span>
                 </button>
@@ -291,7 +291,7 @@ function statusBadge($success)
         </div>
         <div class="trace-id-box"><?= e($traceId) ?></div>
         <p style="font-size: 12px; color: var(--text-tertiary); margin-bottom: 24px;">
-            <a href="/public/trace-detail.html?id=<?= e(urlencode($traceId)) ?>" style="color: var(--accent-link);">View
+            <a href="/trace-detail.html?id=<?= e(urlencode($traceId)) ?>" style="color: var(--accent-link);">View
                 this trace in the dashboard</a>
         </p>
 
@@ -559,7 +559,7 @@ function statusBadge($success)
             </div>
 
             <p style="margin-top: 12px;">
-                <a href="/public/trace-detail.html?id=<?= e(urlencode($traceId)) ?>" class="btn"
+                <a href="/trace-detail.html?id=<?= e(urlencode($traceId)) ?>" class="btn"
                     style="font-size: 12px; padding: 6px 14px;">View Trace in Dashboard</a>
             </p>
         </div>

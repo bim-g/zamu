@@ -699,7 +699,7 @@
                             <td>${escapeHtml(trace.source)}</td>
                             <td>${eventCount}</td>
                             <td>${new Date(trace.timestamp).toLocaleString()}</td>
-                            <td><a href="/public/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
+                            <td><a href="/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
                         </tr>
                     `;
                 }));
@@ -978,7 +978,7 @@
                         <td>${escapeHtml(trace.source)}</td>
                         <td>-</td>
                         <td>${new Date(trace.timestamp).toLocaleString()}</td>
-                        <td><a href="/public/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
+                        <td><a href="/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
                     </tr>
                 `).join('');
             } catch (error) {
@@ -1115,7 +1115,7 @@
                         <td>${escapeHtml(trace.source)}</td>
                         <td><span class="badge badge-slow">${formatDuration(trace.duration_ms)}</span></td>
                         <td>${new Date(trace.timestamp).toLocaleString()}</td>
-                        <td><a href="/public/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
+                        <td><a href="/trace-detail.html?id=${encodeURIComponent(trace.trace_id)}" target="_blank" onclick="event.stopPropagation()" title="Open full detail page" style="color: var(--accent-link); text-decoration: none; font-size: 14px;">&#8599;</a></td>
                     </tr>
                 `).join('');
             } catch (error) {
@@ -1131,7 +1131,7 @@
             const modalBody = document.getElementById('modal-body');
 
             modal.classList.add('active');
-            document.getElementById('trace-full-view-link').href = '/public/trace-detail.html?id=' + encodeURIComponent(traceId);
+            document.getElementById('trace-full-view-link').href = '/trace-detail.html?id=' + encodeURIComponent(traceId);
             modalBody.innerHTML = '<p style="text-align: center; color: var(--text-tertiary);">Loading trace details...</p>';
 
             try {
