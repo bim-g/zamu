@@ -238,22 +238,28 @@ const Zamu = (() => {
     function interceptFetch() {
         _originalFetch = window.fetch;
 
-        window.fetch = function (...args) {
+        window.fetch = function (input, init) {
             const startTime = performance.now();
-            const url = typeof args[0] === 'string' ? args[0] : args[0].url;
-            const method = (args[1]?.method || 'GET').toUpperCase();
+            const isRequest = typeof Request !== 'undefined' && input instanceof Request;
+            const url = isRequest ? input.url : String(input);
+            const method = String((init && init.method) || (isRequest ? input.method : 'GET')).toUpperCase();
 
-            // Add trace ID to headers
-            if (!args[1]) {
-                args[1] = {};
+            // Add the trace headers on a copy: the caller's options and headers
+            // stay as they are, and headers given as a Headers object, an array
+            // of pairs or by a Request are all kept. As in fetch() itself,
+            // headers in the options replace the Request's.
+            let headers;
+            try {
+                headers = new Headers(init && init.headers !== undefined ? init.headers : (isRequest ? input.headers : undefined));
+                headers.set('X-Trace-ID', getTraceId());
+                if (config.appId) headers.set('X-App-ID', config.appId);
+            } catch (e) {
+                // Invalid headers: let fetch() itself reject the call, as it would without Zamu.
+                return _originalFetch.call(window, input, init);
             }
-            if (!args[1].headers) {
-                args[1].headers = {};
-            }
-            args[1].headers['X-Trace-ID'] = getTraceId();
-            if (config.appId) args[1].headers['X-App-ID'] = config.appId;
+            const tracedInit = Object.assign({}, init, { headers });
 
-            return _originalFetch.apply(this, args)
+            return _originalFetch.call(window, input, tracedInit)
                 .then(response => {
                     const duration = performance.now() - startTime;
                     const event = {

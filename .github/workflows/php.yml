@@ -56,3 +56,18 @@ jobs:
     - name: Run test suite
       if: matrix.php != '8.0'
       run: composer run-script test
+
+  browser-sdk:
+    name: Browser SDK (trace.js)
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v6
+      with:
+        node-version: "24"
+
+    - name: Run the trace.js tests
+      run: node --test "tests/js/*.test.mjs"
