@@ -13,8 +13,11 @@ class Server
 {
     /**
      * Handle the current request and write the JSON response.
+     *
+     * @param Database|null $database The trace database; by default the one
+     *                                Config resolves, shared with Zamu::init().
      */
-    public static function handle(): void
+    public static function handle(?Database $database = null): void
     {
         header('Content-Type: application/json');
         header('Access-Control-Allow-Origin: *');
@@ -30,7 +33,7 @@ class Server
         try {
             // Same config and database as Zamu::init() (see Config)
             $config = Config::load();
-            $database = new Database(Config::databasePath($config));
+            $database = $database ?? new Database(Config::databasePath($config));
             $collector = new TraceCollector($database);
 
             // Parse request
@@ -95,6 +98,11 @@ class Server
             echo json_encode(['error' => 'Invalid JSON']);
             return;
         }
+        if (!is_array($data)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Expected a JSON object or an array of objects']);
+            return;
+        }
 
         // Inject app_id from X-App-ID header if not in payload
         $headerAppId = $_SERVER['HTTP_X_APP_ID'] ?? null;
@@ -103,7 +111,8 @@ class Server
                 $data['app_id'] = $headerAppId;
             } elseif (isset($data[0])) {
                 foreach ($data as &$item) {
-                    if (empty($item['app_id'])) {
+                    // Items that are not objects are reported by the collector.
+                    if (is_array($item) && empty($item['app_id'])) {
                         $item['app_id'] = $headerAppId;
                     }
                 }
