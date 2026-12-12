@@ -85,17 +85,31 @@ class FakeXMLHttpRequest {
  * fetchResponder(request) returns the Response for a page request (default:
  * 200), or throws to simulate a network error.
  *
+ * script: attributes of the <script> tag that loaded trace.js, such as
+ * { 'data-auto-init': '' }. When given, trace.js initialises itself from
+ * them, as in a page, instead of the test calling Zamu.init().
+ *
  * Returns the Zamu object, the page's window.fetch, the requests that
  * reached the network (as Request objects), the events Zamu recorded, and
  * the FakeXMLHttpRequest class.
  */
-export function loadZamu({ config = {}, fetchResponder } = {}) {
+export function loadZamu({ config = {}, fetchResponder, script = null } = {}) {
     const networkRequests = [];
     const sentEvents = [];
+    const beacons = [];
+    const collectorRequests = [];
+
+    // addEventListener on window and document records the listeners, so a
+    // test can dispatch 'error', 'pagehide' or 'visibilitychange'.
+    const listeners = { window: {}, document: {} };
+    const listen = target => (type, listener) => {
+        (listeners[target][type] ||= []).push(listener);
+    };
 
     const networkFetch = async (input, init) => {
         const request = new Request(input, init);
         if (request.url === COLLECT_URL) {
+            collectorRequests.push({ keepalive: Boolean(init?.keepalive) });
             sentEvents.push(...JSON.parse(await request.text()));
             return new Response('{"success":true}', { status: 200 });
         }
@@ -119,11 +133,28 @@ export function loadZamu({ config = {}, fetchResponder } = {}) {
         URL, Headers, Request, Response,
         crypto: globalThis.crypto,
         performance: { now: () => performance.now() },
-        navigator: { userAgent: 'ZamuTest', language: 'en', platform: 'test', cookieEnabled: true, onLine: true },
+        navigator: {
+            userAgent: 'ZamuTest', language: 'en', platform: 'test', cookieEnabled: true, onLine: true,
+            // Records what is sent when the page is hidden or left.
+            sendBeacon: (url, data) => {
+                beacons.push({ url, data });
+                return true;
+            },
+        },
         screen: { width: 1280, height: 800, colorDepth: 24 },
-        location: { href: 'http://app.test/page' },
-        document: { currentScript: null, addEventListener: noop, querySelector: () => null },
-        addEventListener: noop,
+        location: { href: 'http://app.test/page', host: 'app.test' },
+        document: {
+            currentScript: script && {
+                src: 'http://zamu.test/trace.js',
+                hasAttribute: name => name in script,
+                getAttribute: name => (name in script ? script[name] : null),
+            },
+            visibilityState: 'visible',
+            addEventListener: listen('document'),
+            querySelector: () => null,
+        },
+        addEventListener: listen('window'),
+        Blob,
         innerWidth: 1280,
         innerHeight: 800,
         fetch: networkFetch,
@@ -134,7 +165,7 @@ export function loadZamu({ config = {}, fetchResponder } = {}) {
     vm.runInContext(source + '\n;globalThis.Zamu = Zamu;', sandbox, { filename: 'trace.js' });
 
     const Zamu = sandbox.Zamu;
-    Zamu.init({
+    if (!script) Zamu.init({
         collectUrl: COLLECT_URL,
         enableAutoCapture: false,
         enableErrors: false,
@@ -144,9 +175,23 @@ export function loadZamu({ config = {}, fetchResponder } = {}) {
         ...config,
     });
 
+    /** Send what is waiting, give the network a moment, return what arrived. */
+    const sentSoFar = async () => {
+        await new Promise(resolve => setTimeout(resolve, 10));
+        return sentEvents;
+    };
+
     return {
         Zamu,
         window: sandbox,
+        document: sandbox.document,
+        beacons,
+        collectorRequests,
+        sentSoFar,
+        /** Call the listeners trace.js added for this event, like the browser would. */
+        dispatch(target, type, event = {}) {
+            for (const listener of listeners[target][type] || []) listener({ type, ...event });
+        },
         fetch: (...args) => sandbox.fetch(...args),
         networkRequests,
         XMLHttpRequest: FakeXMLHttpRequest,

@@ -11,6 +11,9 @@ use Throwable;
  */
 class TraceCollector
 {
+    /** Browser event types that mark their trace as failed. */
+    private const TRACE_ERROR_TYPES = ['error', 'unhandled_rejection'];
+
     private $database;
 
     public function __construct(Database $database)
@@ -67,6 +70,11 @@ class TraceCollector
             $appId,
             $source
         );
+
+        // A JavaScript error fails the trace, as a PHP error does.
+        if (in_array($eventType, self::TRACE_ERROR_TYPES, true) && is_string($errorMessage) && $errorMessage !== '') {
+            $this->database->markTraceError($traceId, $errorMessage, is_string($errorStack) ? $errorStack : null);
+        }
 
         // Process nested events if present (backward compatibility)
         if (!empty($traceData['events']) && is_array($traceData['events'])) {

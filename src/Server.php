@@ -259,7 +259,7 @@ class Server
     {
         $limit = self::intParam('limit', 50);
         $offset = self::intParam('offset', 0);
-        $errors = $database->getErrorEvents($limit, $offset);
+        $errors = $database->getErrorEvents($limit, $offset, self::stringParam('app_id'));
         echo json_encode(['errors' => $errors]);
     }
 
