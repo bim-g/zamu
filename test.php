@@ -11,26 +11,26 @@ use Wepesi\Zamu\Tracer;
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
-echo "═══════════════════════════════════════════════════════\n";
+echo "=======================================================\n";
 echo "Zamu Monitoring & Tracing Solution - Test Script\n";
-echo "═══════════════════════════════════════════════════════\n\n";
+echo "=======================================================\n\n";
 
 // Test 1: Check PHP version
 echo "[1/7] Checking PHP version...\n";
 $version = phpversion();
 if (version_compare($version, '7.4.0', '>=')) {
-    echo "✓ PHP $version (OK)\n\n";
+    echo "OK   PHP $version (OK)\n\n";
 } else {
-    echo "✗ PHP $version (Requires PHP 7.4 or higher)\n\n";
+    echo "FAIL PHP $version (Requires PHP 7.4 or higher)\n\n";
     exit(1);
 }
 
 // Test 2: Check SQLite extension
 echo "[2/7] Checking SQLite extension...\n";
 if (extension_loaded('pdo_sqlite')) {
-    echo "✓ SQLite PDO extension loaded\n\n";
+    echo "OK   SQLite PDO extension loaded\n\n";
 } else {
-    echo "✗ SQLite PDO extension not found\n\n";
+    echo "FAIL SQLite PDO extension not found\n\n";
     exit(1);
 }
 
@@ -39,15 +39,15 @@ echo "[3/7] Checking file permissions...\n";
 $dataDir = './data';
 if (!is_dir($dataDir)) {
     mkdir($dataDir, 0755, true);
-    echo "✓ Data directory created\n";
+    echo "OK   Data directory created\n";
 } else {
-    echo "✓ Data directory exists\n";
+    echo "OK   Data directory exists\n";
 }
 
 if (is_writable($dataDir)) {
-    echo "✓ Data directory is writable\n\n";
+    echo "OK   Data directory is writable\n\n";
 } else {
-    echo "✗ Data directory is not writable\n\n";
+    echo "FAIL Data directory is not writable\n\n";
     exit(1);
 }
 
@@ -55,9 +55,9 @@ if (is_writable($dataDir)) {
 echo "[4/7] Loading backend classes...\n";
 try {
     require_once __DIR__ . '/vendor/autoload.php';
-    echo "✓ All classes loaded successfully\n\n";
+    echo "OK   All classes loaded successfully\n\n";
 } catch (Exception $e) {
-    echo "✗ Error loading classes: " . $e->getMessage() . "\n\n";
+    echo "FAIL Error loading classes: " . $e->getMessage() . "\n\n";
     exit(1);
 }
 
@@ -65,9 +65,9 @@ try {
 echo "[5/7] Initializing database...\n";
 try {
     $database = new Database('./data/traces.sqlite');
-    echo "✓ Database initialized\n\n";
+    echo "OK   Database initialized\n\n";
 } catch (Exception $e) {
-    echo "✗ Database initialization failed: " . $e->getMessage() . "\n\n";
+    echo "FAIL Database initialization failed: " . $e->getMessage() . "\n\n";
     exit(1);
 }
 
@@ -88,13 +88,13 @@ try {
     // Retrieve trace
     $trace = $database->getTrace($traceId);
     if ($trace && $trace['trace_id'] === $traceId) {
-        echo "✓ Trace recording and retrieval working\n\n";
+        echo "OK   Trace recording and retrieval working\n\n";
     } else {
-        echo "✗ Trace retrieval failed\n\n";
+        echo "FAIL Trace retrieval failed\n\n";
         exit(1);
     }
 } catch (Exception $e) {
-    echo "✗ Operation failed: " . $e->getMessage() . "\n\n";
+    echo "FAIL Operation failed: " . $e->getMessage() . "\n\n";
     exit(1);
 }
 
@@ -102,19 +102,19 @@ try {
 echo "[7/7] Testing metrics...\n";
 try {
     $metrics = $database->getMetrics();
-    echo "✓ Metrics retrieved:\n";
+    echo "OK   Metrics retrieved:\n";
     echo "  - Total traces: " . $metrics['total_traces'] . "\n";
     echo "  - Total events: " . count($trace['events']) . "\n";
     echo "  - Total queries: " . count($trace['queries']) . "\n";
     echo "  - Total API calls: " . count($trace['api_calls']) . "\n\n";
 } catch (Exception $e) {
-    echo "✗ Metrics retrieval failed: " . $e->getMessage() . "\n\n";
+    echo "FAIL Metrics retrieval failed: " . $e->getMessage() . "\n\n";
     exit(1);
 }
 
-echo "═══════════════════════════════════════════════════════\n";
-echo "✓ All tests passed! System is ready to use.\n";
-echo "═══════════════════════════════════════════════════════\n\n";
+echo "=======================================================\n";
+echo "OK   All tests passed! System is ready to use.\n";
+echo "=======================================================\n\n";
 
 echo "Next steps:\n";
 echo "1. Start the PHP server:\n";
