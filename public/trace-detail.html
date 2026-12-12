@@ -18,7 +18,7 @@
     <!-- Top Bar -->
     <div class="top-bar">
         <div class="top-bar-left">
-            <a href="/dashboard.html">&#8592; Dashboard</a>
+            <a href="dashboard.html">&#8592; Dashboard</a>
             <h1>Trace Detail</h1>
             <span class="trace-id-bar" id="trace-id-bar">Loading...</span>
         </div>
@@ -259,7 +259,7 @@
                 document.getElementById('main-content').innerHTML = `
                     <div class="loading-state">
                         <p style="color: var(--error-text);">Error loading trace: ${escapeHtml(error.message)}</p>
-                        <a href="/dashboard.html" class="btn" style="margin-top: 12px;">Back to Dashboard</a>
+                        <a href="dashboard.html" class="btn" style="margin-top: 12px;">Back to Dashboard</a>
                     </div>`;
             }
         }

@@ -109,7 +109,7 @@ With `vendor/bin/zamu` running:
 
 ## Documentation
 
-[docs/reference.md](docs/reference.md) covers the command, the configuration, the browser SDK (options, methods, what is captured), the PHP SDK, the HTTP API and the stored data.
+The [documentation site](https://bim-g.github.io/zamu/) has a live demo, setups for real apps (frameworks, a frontend on another port, background jobs), troubleshooting, and the full reference: the command, the configuration, the browser SDK, the PHP SDK, the HTTP API and the stored data. Its source is in [docs/](docs/); `bash docs/build.sh` builds it into `_site/`.
 
 ## Development
 
