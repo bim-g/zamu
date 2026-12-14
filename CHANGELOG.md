@@ -4,6 +4,43 @@ All notable changes to Zamu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-14
+
+### Fixed
+
+- JavaScript errors reach the dashboard. Errors thrown while the page loads
+  are no longer lost, errors are sent at once instead of waiting for the next
+  batch, events still waiting are sent when you leave the page, and
+  `error` and `unhandled_rejection` mark their trace as failed (#47, #49).
+
+### Changed
+
+- Every event says which app and page it comes from. Without an `appId`, the
+  browser uses the page's host (`localhost:8000`) and PHP uses the
+  `X-App-ID` header sent by `trace.js`, then the request's host, instead of
+  no app at all. Every browser event carries its page URL, and the browser
+  console says which app the page is recorded as (#48, #50).
+- The dashboard, the trace page and the example pages have a new look, in the
+  same colours, with a light and a dark theme. The demo app shows the trace
+  building up live, on one line per kind of event (#57, #58, #59, #60).
+- `database.retention_days` set to 0 or to something that is not a positive
+  number now means the default, 30 days. It used to make the cleanup delete
+  every trace (#61, #62).
+- `vendor/bin/zamu` prints the database file from the project folder
+  (`vendor/wepesi/zamu/data/traces.sqlite`), like the dashboard (#61, #62).
+
+### Added
+
+- The dashboard has an App column in its tables, and its Errors tab can be
+  filtered by app and refreshes by itself (#47, #48, #49, #50).
+- The dashboard's Database Maintenance card says how many days the cleanup
+  keeps and where to change it, and how to delete every trace.
+  `/api/health` gives the database file, the configuration file and the
+  retention days (#61, #62).
+- The documentation is Markdown in `docs/`, ordered from setup to recording,
+  editable on GitHub, and published as pages of the website with a sidebar
+  and search (#51, #53, #54, #55, #56).
+
 ## [0.2.0] - 2026-12-12
 
 ### Changed
@@ -74,5 +111,6 @@ First public release.
 - One README and one reference replace the seven older documents (#9, #26).
 - Emoji removed from the dashboard and docs (#11, #12).
 
+[0.3.0]: https://github.com/bim-g/zamu/releases/tag/v0.3.0
 [0.2.0]: https://github.com/bim-g/zamu/releases/tag/v0.2.0
 [0.1.0]: https://github.com/bim-g/zamu/releases/tag/v0.1.0
