@@ -373,7 +373,7 @@ class Server
         echo json_encode([
             'status' => 'healthy',
             'timestamp' => date('c'),
-            'version' => '0.3.0',
+            'version' => '0.3.1',
             'project' => Config::projectName($config),
             // For the dashboard's Database Maintenance card
             // Shown relative to the project folder, not as this machine's full path
