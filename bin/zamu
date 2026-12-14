@@ -72,7 +72,8 @@ require $public . DIRECTORY_SEPARATOR . 'autoload.php';
 
 $url = "http://$host:$port";
 $config = \Wepesi\Zamu\Config::load();
-$database = \Wepesi\Zamu\Config::databasePath($config);
+// From the project folder, like the dashboard: vendor/wepesi/zamu/data/traces.sqlite
+$database = \Wepesi\Zamu\Config::displayPath(\Wepesi\Zamu\Config::databasePath($config));
 $project = \Wepesi\Zamu\Config::projectName($config);
 
 echo "Zamu is running on $url\n";
