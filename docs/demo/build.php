@@ -74,6 +74,12 @@ $eventTypes = ['', 'click', 'form_submit', 'fetch', 'fetch_error', 'xhr', 'xhr_e
 
 $ask('/api/apps');
 $ask('/api/health');
+// The demo's database is a temporary file of the build machine: show the
+// paths an app that installed Zamu would see.
+$health = json_decode($answers['/api/health']['body'], true);
+$health['database'] = 'vendor/wepesi/zamu/data/traces.sqlite';
+$health['config'] = 'vendor/wepesi/zamu/config/config.json';
+$answers['/api/health']['body'] = json_encode($health);
 foreach (['', 'duka', 'blog'] as $app) {
     $filter = $app === '' ? [] : ['app_id' => $app];
     $ask('/api/metrics', $filter);

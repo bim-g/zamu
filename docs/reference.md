@@ -198,7 +198,7 @@ The answer for one event is `{"success": true, "trace_id": "..."}`. For an array
 | `GET /api/metrics` | `app_id` | Trace, error, query and event counts and durations |
 | `GET /api/apps` | | `{"apps": [...]}`: the app IDs seen |
 | `GET /api/export` | `format` (`json` or `csv`), `source`, `component`, `start_date`, `end_date` | All matching traces as a download |
-| `GET /api/health` | | `{"status": "healthy", "version": ..., "project": ..., "database": ..., "config": ..., "retention_days": ...}`: `database` is the trace database file, `config` the configuration file, `retention_days` the days the cleanup keeps. |
+| `GET /api/health` | | `{"status": "healthy", "version": ..., "project": ..., "database": ..., "config": ..., "retention_days": ...}`: `database` is the trace database file and `config` the configuration file, both relative to your project folder (the full path when the file is outside it), and `retention_days` is the days the cleanup keeps. |
 
 Numbers are capped at 10000. A parameter in another form than expected (for example `?source[]=x`) is ignored.
 

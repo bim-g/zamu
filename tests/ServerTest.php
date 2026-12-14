@@ -41,7 +41,8 @@ final class ServerTest extends TestCase
 
         self::assertIsString($data['database']);
         self::assertStringEndsWith('.sqlite', $data['database']);
-        self::assertStringEndsWith('config.json', $data['config']);
+        // Relative to the project folder (here the Zamu package), not this machine's full path
+        self::assertSame('config/config.json', $data['config']);
         self::assertIsInt($data['retention_days']);
         self::assertGreaterThan(0, $data['retention_days']);
     }

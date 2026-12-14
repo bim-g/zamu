@@ -376,8 +376,9 @@ class Server
             'version' => '0.2.0',
             'project' => Config::projectName($config),
             // For the dashboard's Database Maintenance card
-            'database' => $database->path(),
-            'config' => Config::defaultConfigPath(),
+            // Shown relative to the project folder, not as this machine's full path
+            'database' => Config::displayPath($database->path()),
+            'config' => Config::displayPath(Config::defaultConfigPath()),
             'retention_days' => Config::retentionDays($config)
         ]);
     }
