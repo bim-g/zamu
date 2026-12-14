@@ -52,6 +52,34 @@ final class ConfigTest extends TestCase
         self::assertSame('from-env', Config::projectName(['project' => 'Shop API'], $root));
     }
 
+    public function testPathsAreShownFromTheProjectFolder(): void
+    {
+        $package = '/home/me/shop/vendor/wepesi/zamu';
+        self::assertSame('/home/me/shop', Config::projectRoot($package));
+        self::assertSame('vendor/wepesi/zamu/data/traces.sqlite', Config::displayPath($package . '/data/traces.sqlite', $package));
+        self::assertSame('var/zamu/traces.sqlite', Config::displayPath('/home/me/shop/var/zamu/traces.sqlite', $package));
+        // Outside the project: the full path, as a relative one would be wrong
+        self::assertSame('/tmp/traces.sqlite', Config::displayPath('/tmp/traces.sqlite', $package));
+        // Zamu run from its own folder: the package is the project
+        self::assertSame('data/traces.sqlite', Config::displayPath('/code/zamu/data/traces.sqlite', '/code/zamu'));
+    }
+
+    public function testWindowsPathsAreShownWithForwardSlashes(): void
+    {
+        $package = 'C:\\Projects\\shop\\vendor\\wepesi\\zamu';
+        self::assertSame('C:/Projects/shop', Config::projectRoot($package));
+        self::assertSame('vendor/wepesi/zamu/data/traces.sqlite', Config::displayPath($package . '\\data\\traces.sqlite', $package));
+    }
+
+    public function testTheCleanupKeepsThirtyDaysUnlessConfigured(): void
+    {
+        self::assertSame(30, Config::retentionDays([]));
+        self::assertSame(7, Config::retentionDays(['database' => ['retention_days' => 7]]));
+        self::assertSame(14, Config::retentionDays(['database' => ['retention_days' => '14']]));
+        self::assertSame(30, Config::retentionDays(['database' => ['retention_days' => 0]]));
+        self::assertSame(30, Config::retentionDays(['database' => ['retention_days' => 'soon']]));
+    }
+
     public function testTheDefaultIsDataTracesSqliteInThePackage(): void
     {
         self::assertSame(self::root('data/traces.sqlite'), Config::databasePath([]));

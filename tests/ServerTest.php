@@ -35,6 +35,18 @@ final class ServerTest extends TestCase
         self::assertNotSame('', $data['project']);
     }
 
+    public function testHealthGivesTheDatabaseFileAndTheRetention(): void
+    {
+        $data = $this->json($this->request('GET', '/api/health'));
+
+        self::assertIsString($data['database']);
+        self::assertStringEndsWith('.sqlite', $data['database']);
+        // Relative to the project folder (here the Zamu package), not this machine's full path
+        self::assertSame('config/config.json', $data['config']);
+        self::assertIsInt($data['retention_days']);
+        self::assertGreaterThan(0, $data['retention_days']);
+    }
+
     public function testCollectingAnEventMakesItVisibleInTheTrace(): void
     {
         $response = $this->postJson('/api/trace-collector', [

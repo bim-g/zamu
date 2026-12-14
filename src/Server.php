@@ -77,7 +77,7 @@ class Server
             } elseif ($path === '/demo-trace' && $method === 'POST') {
                 self::handleDemoTrace();
             } elseif ($path === '/health' && $method === 'GET') {
-                self::handleHealth();
+                self::handleHealth($database, $config);
             } else {
                 http_response_code(404);
                 echo json_encode(['error' => 'Endpoint not found']);
@@ -301,8 +301,8 @@ class Server
 
     private static function handleCleanup($database, $config)
     {
-        $retentionDays = $config['database']['retention_days'] ?? 30;
-        $database->cleanup((int)$retentionDays);
+        $retentionDays = Config::retentionDays($config);
+        $database->cleanup($retentionDays);
         echo json_encode(['success' => true, 'message' => "Cleaned up traces older than $retentionDays days"]);
     }
 
@@ -368,13 +368,18 @@ class Server
         echo json_encode(['apps' => $appIds]);
     }
 
-    private static function handleHealth()
+    private static function handleHealth(Database $database, array $config)
     {
         echo json_encode([
             'status' => 'healthy',
             'timestamp' => date('c'),
             'version' => '0.2.0',
-            'project' => Config::projectName(Config::load())
+            'project' => Config::projectName($config),
+            // For the dashboard's Database Maintenance card
+            // Shown relative to the project folder, not as this machine's full path
+            'database' => Config::displayPath($database->path()),
+            'config' => Config::displayPath(Config::defaultConfigPath()),
+            'retention_days' => Config::retentionDays($config)
         ]);
     }
 }

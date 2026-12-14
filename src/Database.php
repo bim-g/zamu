@@ -24,6 +24,14 @@ class Database
     }
 
     /**
+     * The file this database is stored in.
+     */
+    public function path(): string
+    {
+        return (string)$this->dbPath;
+    }
+
+    /**
      * Connect to SQLite database
      */
     private function connect()

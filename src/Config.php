@@ -77,6 +77,18 @@ final class Config
     }
 
     /**
+     * How many days of traces the cleanup keeps: database.retention_days,
+     * 30 when it is missing or not a positive number.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function retentionDays(array $config): int
+    {
+        $days = $config['database']['retention_days'] ?? null;
+        return is_numeric($days) && (int)$days > 0 ? (int)$days : 30;
+    }
+
+    /**
      * The name of the project this Zamu belongs to, shown in the dashboard
      * and the start message so two projects' Zamu can be told apart:
      *   1. the ZAMU_PROJECT environment variable
@@ -98,13 +110,38 @@ final class Config
             return trim($name);
         }
 
+        $parts = explode('/', self::projectRoot($packageRoot));
+        return end($parts);
+    }
+
+    /**
+     * The project folder: the one that holds vendor/ when Zamu is installed
+     * in an app (<project>/vendor/wepesi/zamu), else the Zamu package itself.
+     */
+    public static function projectRoot(?string $packageRoot = null): string
+    {
         $root = rtrim(str_replace('\\', '/', $packageRoot ?? self::packageRoot()), '/');
         $parts = explode('/', $root);
         $count = count($parts);
         if ($count >= 4 && $parts[$count - 3] === 'vendor') {
-            return $parts[$count - 4];
+            return implode('/', array_slice($parts, 0, $count - 3));
         }
-        return $parts[$count - 1];
+        return $root;
+    }
+
+    /**
+     * A path to show people: relative to the project folder, with forward
+     * slashes, when the file is inside it (vendor/wepesi/zamu/data/traces.sqlite);
+     * the full path when it is elsewhere, as a relative one would be wrong.
+     */
+    public static function displayPath(string $path, ?string $packageRoot = null): string
+    {
+        $file = str_replace('\\', '/', $path);
+        $root = self::projectRoot($packageRoot) . '/';
+        $inside = DIRECTORY_SEPARATOR === '\\' || preg_match('#^[A-Za-z]:/#', $root) === 1
+            ? stripos($file, $root) === 0
+            : strpos($file, $root) === 0;
+        return $inside ? substr($file, strlen($root)) : $path;
     }
 
     private static function isAbsolute(string $path): bool
