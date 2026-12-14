@@ -72,6 +72,7 @@ export default defineConfig({
           { text: 'Several apps', link: '/guides#several-apps' },
           { text: 'With Hitilafu', link: '/guides#with-hitilafu' },
           { text: 'Where traces are stored', link: '/guides#where-traces-are-stored' },
+          { text: 'Cleaning up and deleting traces', link: '/guides#cleaning-up-old-traces' },
         ],
       },
       { text: 'Troubleshooting', link: '/troubleshooting' },

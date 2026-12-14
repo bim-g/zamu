@@ -367,12 +367,27 @@
                 <div id="export-message"></div>
             </div>
 
-            <div class="card">
+            <div class="card maintenance">
                 <h2>Database Maintenance</h2>
-                <p style="margin-bottom: 15px; color: var(--text-label);">Clean up old traces based on retention policy
-                    (configured in config.json)</p>
-                <button class="btn" onclick="cleanupDatabase()">Run Cleanup</button>
-                <div id="cleanup-message"></div>
+
+                <div class="maintenance-item">
+                    <h3>Clean up old traces</h3>
+                    <p>Deletes the traces older than <strong><span class="retention-days">30</span> days</strong>, with
+                        their events, database queries and API calls. Newer traces stay.</p>
+                    <p>The number of days is <code>database.retention_days</code> in this configuration file, 30 when it
+                        is not set. Change it there, then run the cleanup.</p>
+                    <p><span class="maint-path" id="maint-config">config/config.json</span></p>
+                    <button class="btn" onclick="cleanupDatabase()"><span>Delete traces older than <span class="retention-days">30</span> days</span></button>
+                    <div id="cleanup-message"></div>
+                </div>
+
+                <div class="maintenance-item">
+                    <h3>Delete everything</h3>
+                    <p>Every trace is in one SQLite file:</p>
+                    <p><span class="maint-path" id="maint-database">data/traces.sqlite</span></p>
+                    <p>To start from an empty database, stop <code>vendor/bin/zamu</code> (Ctrl+C), delete that file,
+                        and start <code>vendor/bin/zamu</code> again: it creates a new, empty one.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -429,6 +444,12 @@
                     document.querySelector('header h1').textContent = 'Zamu: ' + data.project;
                     document.title = data.project + ' - Zamu';
                 }
+                // The Database Maintenance card shows this Zamu's real settings.
+                if (data.retention_days) {
+                    document.querySelectorAll('.retention-days').forEach(el => el.textContent = data.retention_days);
+                }
+                if (data.database) document.getElementById('maint-database').textContent = data.database;
+                if (data.config) document.getElementById('maint-config').textContent = data.config;
             } catch (e) {
                 console.warn('Failed to load the project name:', e);
             }
@@ -1583,7 +1604,8 @@
         }
 
         async function cleanupDatabase() {
-            if (!confirm('This will delete old traces. Are you sure?')) return;
+            const days = document.querySelector('.retention-days').textContent;
+            if (!confirm('Delete every trace older than ' + days + ' days? This cannot be undone.')) return;
 
             const messageDiv = document.getElementById('cleanup-message');
             try {

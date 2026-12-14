@@ -59,7 +59,7 @@ The dashboard, the trace page's tab and the start message show the name of the p
 | Key | Default | Meaning |
 |---|---|---|
 | `database.path` | `data/traces.sqlite` | Database file, see above. |
-| `database.retention_days` | `30` | The cleanup (`POST /api/cleanup`, the dashboard's cleanup button) deletes traces older than this. |
+| `database.retention_days` | `30` | The cleanup (`POST /api/cleanup`, the dashboard's cleanup button) deletes traces older than this many days. 30 when missing or not a positive number. Nothing is deleted without a cleanup: see [Cleaning up old traces](guides.md#cleaning-up-old-traces). |
 | `project` | the folder that holds `vendor/` | Project name, see above. |
 
 A missing or invalid file means the defaults are used. To use a file of your own, give its path to `Zamu::init(['configPath' => ...])`.
@@ -198,7 +198,7 @@ The answer for one event is `{"success": true, "trace_id": "..."}`. For an array
 | `GET /api/metrics` | `app_id` | Trace, error, query and event counts and durations |
 | `GET /api/apps` | | `{"apps": [...]}`: the app IDs seen |
 | `GET /api/export` | `format` (`json` or `csv`), `source`, `component`, `start_date`, `end_date` | All matching traces as a download |
-| `GET /api/health` | | `{"status": "healthy", "version": ..., "project": ...}` |
+| `GET /api/health` | | `{"status": "healthy", "version": ..., "project": ..., "database": ..., "config": ..., "retention_days": ...}`: `database` is the trace database file, `config` the configuration file, `retention_days` the days the cleanup keeps. |
 
 Numbers are capped at 10000. A parameter in another form than expected (for example `?source[]=x`) is ignored.
 

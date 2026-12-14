@@ -9,6 +9,8 @@ Setups for real apps. Set Zamu up first: see [Set up](setup.md).
 - [Several apps](#several-apps)
 - [With Hitilafu](#with-hitilafu)
 - [Where traces are stored](#where-traces-are-stored)
+  - [Cleaning up old traces](#cleaning-up-old-traces)
+  - [Deleting everything](#deleting-everything)
 
 ## Keeping it out of production
 
@@ -244,4 +246,32 @@ With the PHP built-in server or PHP-FPM, set it where your app's environment is 
 Zamu::init(['dataPath' => __DIR__ . '/../var/zamu/traces.sqlite']);
 ```
 
-Old traces are deleted by the dashboard's cleanup button (Export tab), after 30 days by default. The [configuration](reference.md#configuration) has the details.
+### Cleaning up old traces
+
+Zamu never deletes traces by itself. The cleanup button, in the dashboard's Export tab under **Database Maintenance**, deletes the traces older than a number of days, with their events, database queries and API calls. Newer traces stay. The card shows the number of days and the files involved.
+
+The number of days is `database.retention_days` in `config/config.json` inside the Zamu package, 30 when it is not set (or not a positive number):
+
+```json
+{
+    "database": {
+        "retention_days": 7
+    }
+}
+```
+
+The same cleanup is `POST /api/cleanup`.
+
+### Deleting everything
+
+To start from an empty database, delete the database file:
+
+1. Stop `vendor/bin/zamu` (Ctrl+C).
+2. Delete the file. `vendor/bin/zamu` prints it when it starts, and the dashboard shows it under **Database Maintenance**. By default it is `vendor/wepesi/zamu/data/traces.sqlite`.
+3. Start `vendor/bin/zamu` again. It creates a new, empty database.
+
+```bash
+rm vendor/wepesi/zamu/data/traces.sqlite
+```
+
+Because the default file is inside `vendor/`, reinstalling the package also deletes it.

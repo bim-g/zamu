@@ -52,6 +52,15 @@ final class ConfigTest extends TestCase
         self::assertSame('from-env', Config::projectName(['project' => 'Shop API'], $root));
     }
 
+    public function testTheCleanupKeepsThirtyDaysUnlessConfigured(): void
+    {
+        self::assertSame(30, Config::retentionDays([]));
+        self::assertSame(7, Config::retentionDays(['database' => ['retention_days' => 7]]));
+        self::assertSame(14, Config::retentionDays(['database' => ['retention_days' => '14']]));
+        self::assertSame(30, Config::retentionDays(['database' => ['retention_days' => 0]]));
+        self::assertSame(30, Config::retentionDays(['database' => ['retention_days' => 'soon']]));
+    }
+
     public function testTheDefaultIsDataTracesSqliteInThePackage(): void
     {
         self::assertSame(self::root('data/traces.sqlite'), Config::databasePath([]));

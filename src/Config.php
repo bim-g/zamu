@@ -77,6 +77,18 @@ final class Config
     }
 
     /**
+     * How many days of traces the cleanup keeps: database.retention_days,
+     * 30 when it is missing or not a positive number.
+     *
+     * @param array<string, mixed> $config
+     */
+    public static function retentionDays(array $config): int
+    {
+        $days = $config['database']['retention_days'] ?? null;
+        return is_numeric($days) && (int)$days > 0 ? (int)$days : 30;
+    }
+
+    /**
      * The name of the project this Zamu belongs to, shown in the dashboard
      * and the start message so two projects' Zamu can be told apart:
      *   1. the ZAMU_PROJECT environment variable
