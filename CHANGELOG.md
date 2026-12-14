@@ -4,6 +4,22 @@ All notable changes to Zamu are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-14
+
+### Changed
+
+- The Composer package holds only what Zamu needs to run: `bin/`, `config/`,
+  `public/`, `src/`, `composer.json`, the README, the changelog and the
+  license. The website, its build tools, the tests and the CI files stay in
+  the repository and are no longer installed in your app (#64, #65).
+
+### Security
+
+- The website's build tools use vite 6.4.6 and esbuild 0.25.12, which fix 9
+  advisories in the development server. They only concern building the
+  website from this repository, not apps that install Zamu, and they take
+  patch updates only (#64, #65).
+
 ## [0.3.0] - 2026-12-14
 
 ### Fixed
@@ -111,6 +127,7 @@ First public release.
 - One README and one reference replace the seven older documents (#9, #26).
 - Emoji removed from the dashboard and docs (#11, #12).
 
+[0.3.1]: https://github.com/bim-g/zamu/releases/tag/v0.3.1
 [0.3.0]: https://github.com/bim-g/zamu/releases/tag/v0.3.0
 [0.2.0]: https://github.com/bim-g/zamu/releases/tag/v0.2.0
 [0.1.0]: https://github.com/bim-g/zamu/releases/tag/v0.1.0
